@@ -92,6 +92,9 @@ function signal(data) {
     ws.send(JSON.stringify({ type: 'signal', data }));
   }
 }
+function signalPing() {
+  if (ws?.readyState === WebSocket.OPEN) ws.send('{"type":"ping"}');
+}
 function showCode(code) {
   $('#code').textContent = code.slice(0, 3) + ' ' + code.slice(3);
   const phoneUrl = new URL('/p', location.origin);
@@ -180,8 +183,6 @@ function receiveFileData(event) {
 }
 async function start() {
   try {
-    const r = await fetch('/config');
-    ice = (await r.json()).iceServers || [];
     ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
     ws.onopen = () => {
       setState('Connecté au serveur', true);
@@ -191,6 +192,7 @@ async function start() {
       const msg = JSON.parse(event.data);
       if (msg.type === 'code') showCode(msg.code);
       else if (msg.type === 'paired') {
+        ice = msg.iceServers || [];
         setState('Téléphone appairé', true);
         $('#status').textContent = 'Connexion vidéo en cours…';
         if (!pc) setupPeer();
@@ -205,7 +207,15 @@ async function start() {
         chain = chain.then(() => receiveSignal(msg.data)).catch(console.error);
       }
     };
-    ws.onclose = () => setState('Serveur déconnecté');
+    const beat = setInterval(() => signalPing(), 25000);
+    ws.onclose = () => {
+      clearInterval(beat);
+      if (pc) pc.close();
+      pc = ctl = null; pendingIce = [];
+      $('#video').srcObject = null;
+      setState('Reconnexion au serveur…');
+      setTimeout(start, 2000);
+    };
     ws.onerror = () => setState('Erreur de connexion au serveur');
   } catch (e) {
     setState('Erreur de connexion au serveur');

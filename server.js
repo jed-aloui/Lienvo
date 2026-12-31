@@ -12,19 +12,19 @@ const PORT = process.env.PORT || 3000;
 const TTL = 5 * 60 * 1000;   // validité d'un code
 const MAX_FAILS = 8;         // essais ratés par IP et par minute
 
+function iceConfig() {
+  const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
+  if (process.env.TURN_URL) {
+    iceServers.push({ urls: process.env.TURN_URL.split(','), username: process.env.TURN_USER, credential: process.env.TURN_PASS });
+  }
+  return { iceServers };
+}
+
 const app = express();
 app.use(express.static(dir));                                   // "/" = écran ordinateur
 app.get('/p', (_, res) => res.sendFile(join(dir, 'phone.html'))); // "/p" = téléphone
 
 // STUN public ; ajoutez un TURN via TURN_URL (séparés par des virgules), TURN_USER, TURN_PASS
-app.get('/config', (_, res) => {
-  const iceServers = [{ urls: 'stun:stun.l.google.com:19302' }];
-  if (process.env.TURN_URL) {
-    iceServers.push({ urls: process.env.TURN_URL.split(','), username: process.env.TURN_USER, credential: process.env.TURN_PASS });
-  }
-  res.json({ iceServers });
-});
-
 app.get('/qr', async (req, res) => {
   const text = String(req.query.t || '').slice(0, 300);
   res.type('image/svg+xml').send(await QRCode.toString(text, { type: 'svg', margin: 1, color: { dark: '#10203A', light: '#FFFFFF' } }));
@@ -79,8 +79,9 @@ function pair(phone, room, code) {
   room.pc.code = null;
   room.pc.peer = phone;
   phone.peer = room.pc;
-  send(room.pc, { type: 'paired' });
-  send(phone, { type: 'paired' });
+  const ice = iceConfig(); // donné uniquement aux appareils appairés
+  send(room.pc, { type: 'paired', ...ice });
+  send(phone, { type: 'paired', ...ice });
 }
 
 function leave(ws) {
