@@ -76,14 +76,16 @@ const ERR = {
 
 async function join(code) {
   $('#err').textContent = ''; $('#go').disabled = true;
-  try { ice = (await (await fetch('/config')).json()).iceServers; } catch {}
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
   ws.onopen = () => ws.send(JSON.stringify({ type: 'join', code }));
   ws.onerror = () => { $('#err').textContent = ERR.net; $('#go').disabled = false; };
+  const sock = ws;
+  const beat = setInterval(() => { if (sock.readyState === WebSocket.OPEN) sock.send('{"type":"ping"}'); }, 25000);
+  ws.onclose = () => { clearInterval(beat); if (ws === sock && pc) reset(ERR.net); };
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     if (m.type === 'error') { $('#err').textContent = ERR[m.reason] || 'La connexion a été refusée. Vérifiez le code puis réessayez.'; $('#go').disabled = false; }
-    else if (m.type === 'paired') startPeer();
+    else if (m.type === 'paired') { ice = m.iceServers || []; startPeer(); }
     else if (m.type === 'peer-left') reset(ERR.gone);
     else if (m.type === 'signal') chain = chain.then(() => onSignal(m.data)).catch(console.error);
   };
@@ -98,9 +100,11 @@ function startPeer() {
   ctl = pc.createDataChannel('ctl'); ctl.onmessage = e => command(JSON.parse(e.data));
   pc.onicecandidate = e => e.candidate && sig({ candidate: e.candidate });
   pc.onnegotiationneeded = async () => { await pc.setLocalDescription(await pc.createOffer()); sig({ sdp: pc.localDescription }); };
+  let restarts = 0;
   pc.onconnectionstatechange = () => {
     const s = pc.connectionState;
-    if (s === 'connected') setState('Connecté à l’ordinateur', true);
+    if (s === 'connected') { restarts = 0; setState('Connecté à l’ordinateur', true); }
+    else if (s === 'failed' && restarts < 2) { restarts++; setState('Nouvelle tentative…'); pc.restartIce(); }
     else if (s === 'failed') { setState('Échec'); $('#status').textContent = forceRelay ? 'Échec de connexion au relais TURN. Vérifiez les accès TURN et le réseau.' : 'Connexion vidéo impossible. Relancez le test depuis l’ordinateur avec ?turntest=1.'; }
     else setState('Connexion…');
   };

@@ -17,7 +17,6 @@ export default {
       if (!origin || new URL(origin).origin !== url.origin) return secure(new Response('Origine refusée', { status: 403 }));
       return env.HUB.get(env.HUB.idFromName('global')).fetch(request);
     }
-    if (url.pathname === '/config') return secure(await config(env));
     if (url.pathname === '/qr') return secure(await qr(url));
     if (url.pathname === '/') return secure(await asset('/index.html'));
     if (url.pathname === '/p') return secure(await asset('/phone.html'));
@@ -53,7 +52,7 @@ async function qr(url) {
 }
 
 // STUN Cloudflare, plus TURN Cloudflare (TURN_KEY_ID + TURN_API_TOKEN) ou TURN générique (TURN_URL, TURN_USER, TURN_PASS)
-async function config(env) {
+async function iceConfig(env) {
   const iceServers = [{ urls: 'stun:stun.cloudflare.com:3478' }];
   let turnStatus = 'not_configured';
   if (env.TURN_KEY_ID && env.TURN_API_TOKEN) {
@@ -61,7 +60,7 @@ async function config(env) {
       const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${env.TURN_API_TOKEN}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ttl: 86400 })
+        body: JSON.stringify({ ttl: 7200 })
       });
       if (!r.ok) {
         turnStatus = `upstream_${r.status}`;
@@ -73,7 +72,8 @@ async function config(env) {
           return !!server.username && !!server.credential && urls.some(value => typeof value === 'string' && /^turns?:/i.test(value));
         });
         if (relays.length) {
-          iceServers.push(...relays);
+          // les navigateurs bloquent le port 53 : on retire ces adresses
+          iceServers.push(...relays.map(s => ({ ...s, urls: [].concat(s.urls).filter(u => !/:53(\?|$)/.test(u)) })));
           turnStatus = 'ready';
         } else {
           turnStatus = 'invalid_response';
@@ -86,7 +86,7 @@ async function config(env) {
     iceServers.push({ urls: env.TURN_URL.split(','), username: env.TURN_USER, credential: env.TURN_PASS });
     turnStatus = env.TURN_USER && env.TURN_PASS ? 'ready' : 'incomplete_config';
   }
-  return Response.json({ iceServers, turnStatus }, { headers: { 'Cache-Control': 'no-store' } });
+  return { iceServers, turnStatus };
 }
 
 export class Hub extends DurableObject {
@@ -142,7 +142,7 @@ export class Hub extends DurableObject {
     this.send(c, { type: 'code', code, expiresAt: Date.now() + TTL });
   }
 
-  onMessage(c, raw) {
+  async onMessage(c, raw) {
     if (typeof raw !== 'string' || raw.length > 65536) return;
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.type === 'host' && !c.role) {
@@ -158,8 +158,11 @@ export class Hub extends DurableObject {
       this.rooms.delete(code);   // usage unique
       room.pc.code = null;
       room.pc.peer = c; c.peer = room.pc;
-      this.send(room.pc, { type: 'paired' });
-      this.send(c, { type: 'paired' });
+      // les identifiants TURN ne sont donnés qu'aux deux appareils appairés
+      const ice = await iceConfig(this.env);
+      if (c.peer !== room.pc) return;
+      this.send(room.pc, { type: 'paired', ...ice });
+      this.send(c, { type: 'paired', ...ice });
     } else if (m.type === 'signal' && c.peer) {
       this.send(c.peer, { type: 'signal', data: m.data });
     }
