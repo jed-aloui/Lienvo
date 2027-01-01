@@ -69,7 +69,7 @@ async function iceConfig(env) {
       const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${env.TURN_API_TOKEN}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ttl: 7200 })
+        body: JSON.stringify({ ttl: 86400 })
       });
       if (!r.ok) {
         turnStatus = `upstream_${r.status}`;
