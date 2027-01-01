@@ -7,20 +7,31 @@ const MAX_FAILS = 8;        // essais ratés par IP et par minute
 
 const APP_ORIGIN = 'https://lienvo.jed-aloui.xyz';
 
+function secureHeaders(extra = {}) {
+  return {
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(), fullscreen=(self)',
+    'Cache-Control': 'no-store',
+    ...extra
+  };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/health' && request.method === 'GET') {
-      return Response.json({ service: 'lienvo-signaling', status: 'ok' }, {
-        headers: { 'Cache-Control': 'no-store' }
+      return new Response(JSON.stringify({ service: 'lienvo-signaling', status: 'ok' }), {
+        headers: secureHeaders({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
       });
     }
-    if (url.pathname !== '/ws') return new Response('Not found', { status: 404 });
-    if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket attendu', { status: 426 });
+    if (url.pathname !== '/ws') return new Response('Not found', { status: 404, headers: secureHeaders() });
+    if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket attendu', { status: 426, headers: secureHeaders() });
     const origin = request.headers.get('Origin');
     let allowed = false;
     try { allowed = new URL(origin).origin === APP_ORIGIN; } catch {}
-    if (!allowed) return new Response('Origine refusée', { status: 403 });
+    if (!allowed) return new Response('Origine refusée', { status: 403, headers: secureHeaders() });
     return env.HUB.get(env.HUB.idFromName('global')).fetch(request);
   }
 };
@@ -86,8 +97,23 @@ export class Hub extends DurableObject {
     return f.n >= MAX_FAILS;
   }
   fail(ip) {
-    const f = this.fails.get(ip) || { n: 0, until: Date.now() + 60000 };
-    f.n++; this.fails.set(ip, f);
+    const now = Date.now();
+    let f = this.fails.get(ip);
+    if (!f || now >= f.until) {
+      f = { n: 0, until: now + 60000 };
+      this.fails.set(ip, f);
+      setTimeout(() => {
+        if (this.fails.get(ip) === f && Date.now() >= f.until) this.fails.delete(ip);
+      }, 60000);
+    }
+    f.n++;
+    this.fails.set(ip, f);
+    if (this.fails.size > 4096) {
+      for (const [key, value] of this.fails) {
+        if (Date.now() >= value.until) this.fails.delete(key);
+        if (this.fails.size <= 3072) break;
+      }
+    }
   }
 
   newCode() {
@@ -137,8 +163,10 @@ export class Hub extends DurableObject {
       if (c.peer !== room.pc) return;
       this.send(room.pc, { type: 'paired', ...ice });
       this.send(c, { type: 'paired', ...ice });
-    } else if (m.type === 'signal' && c.peer) {
-      this.send(c.peer, { type: 'signal', data: m.data });
+    } else if (m.type === 'signal' && c.peer && m.data && typeof m.data === 'object' && !Array.isArray(m.data)) {
+      const hasSdp = typeof m.data.sdp === 'object' && m.data.sdp !== null;
+      const hasCandidate = typeof m.data.candidate === 'object' && m.data.candidate !== null;
+      if (hasSdp !== hasCandidate) this.send(c.peer, { type: 'signal', data: m.data });
     }
   }
 
