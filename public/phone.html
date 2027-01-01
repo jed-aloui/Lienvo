@@ -77,7 +77,7 @@ const ERR = {
 
 async function join(code) {
   $('#err').textContent = ''; $('#go').disabled = true;
-  ws = new WebSocket('wss://lienvo.jed-aloui-personal.workers.dev/ws');
+  ws = new WebSocket('wss://lienvo.jed-aloui-developer.workers.dev/ws');
   ws.onopen = () => ws.send(JSON.stringify({ type: 'join', code }));
   ws.onerror = () => { $('#err').textContent = ERR.net; $('#go').disabled = false; };
   const sock = ws;
