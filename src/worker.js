@@ -27,7 +27,6 @@ export default {
       target.search = url.search;
       return Response.redirect(target.href, 302);
     }
-    if (url.pathname === '/qr' && request.method === 'GET') return qr(url);
     if (url.pathname !== '/ws') return secure(new Response('Not found', { status: 404 }));
     if (request.headers.get('Upgrade') !== 'websocket') return secure(new Response('WebSocket attendu', { status: 426 }));
     const origin = request.headers.get('Origin');
@@ -47,25 +46,6 @@ function secure(response) {
   headers.set('Cache-Control', 'no-store');
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
-async function qr(url) {
-  const raw = url.searchParams.get('t') || '';
-  let target;
-  try { target = new URL(raw); } catch { return secure(new Response('QR invalide', { status: 400 })); }
-  const codes = target.searchParams.getAll('c');
-  const relayModes = target.searchParams.getAll('turntest');
-  const code = codes[0] || '';
-  const paramsAllowed = [...target.searchParams.keys()].every(key => key === 'c' || key === 'turntest');
-  const relayModeValid = relayModes.length === 0 || (relayModes.length === 1 && relayModes[0] === '1');
-  if (target.origin !== url.origin || target.pathname !== '/p' || !/^\d{6}$/.test(code) || codes.length !== 1 || !paramsAllowed || !relayModeValid) {
-    return secure(new Response('QR invalide', { status: 400 }));
-  }
-  const qrUrl = new URL('https://api.qrserver.com/v1/create-qr-code/');
-  qrUrl.searchParams.set('size', '220x220');
-  qrUrl.searchParams.set('format', 'svg');
-  qrUrl.searchParams.set('data', target.href);
-  return Response.redirect(qrUrl.href, 302);
-}
-
 // STUN Cloudflare, plus TURN Cloudflare (TURN_KEY_ID + TURN_API_TOKEN) ou TURN générique (TURN_URL, TURN_USER, TURN_PASS)
 async function iceConfig(env) {
   const iceServers = [{ urls: 'stun:stun.cloudflare.com:3478' }];
