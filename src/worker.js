@@ -14,7 +14,16 @@ export default {
     if (url.pathname === '/ws') {
       if (request.headers.get('Upgrade') !== 'websocket') return secure(new Response('WebSocket attendu', { status: 426 }));
       const origin = request.headers.get('Origin');
-      if (!origin || new URL(origin).origin !== url.origin) return secure(new Response('Origine refusée', { status: 403 }));
+      const allowedOrigins = new Set([
+        url.origin,
+        'https://lienvo-sdk-7789.vercel.app',
+        'https://lienvo-ldzz4hsqz-sdk-7789.vercel.app',
+        'https://lienvo.vercel.app',
+        'https://lienvo.jed-aloui.xyz'
+      ]);
+      let requestOrigin = '';
+      try { requestOrigin = origin ? new URL(origin).origin : ''; } catch {}
+      if (!allowedOrigins.has(requestOrigin)) return secure(new Response('Origine refusée', { status: 403 }));
       return env.HUB.get(env.HUB.idFromName('global')).fetch(request);
     }
     if (url.pathname === '/qr') return secure(await qr(url));
