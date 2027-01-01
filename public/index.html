@@ -99,8 +99,8 @@ function signalPing() {
 }
 function showCode(code) {
   $('#code').textContent = code.slice(0, 3) + ' ' + code.slice(3);
-  // Le QR et la page téléphone sont servis par le Worker Cloudflare,
-  // car Vercel ne possède pas les routes /qr et /p du Worker.
+  // La page téléphone passe par le Worker pour conserver le code d’appairage.
+  // Le QR est généré localement dans le navigateur.
   const workerOrigin = 'https://lienvo.jed-aloui-developer.workers.dev';
   const phoneUrl = new URL('/p', workerOrigin);
   phoneUrl.searchParams.set('c', code);
