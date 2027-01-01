@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://lienvo-sdk-7789.vercel.app/sitemap.xml
