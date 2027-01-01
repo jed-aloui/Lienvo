@@ -198,7 +198,7 @@ function receiveFileData(event) {
 }
 async function start() {
   try {
-    ws = new WebSocket('wss://lienvo.jed-aloui-personal.workers.dev/ws');
+    ws = new WebSocket('wss://lienvo.jed-aloui-developer.workers.dev/ws');
     ws.onopen = () => {
       setState('Connecté au serveur', true);
       ws.send(JSON.stringify({ type: 'host' }));
