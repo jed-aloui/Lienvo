@@ -18,20 +18,16 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/health' && request.method === 'GET') {
       return secure(new Response(JSON.stringify({ service: 'lienvo-signaling', status: 'ok' }), {
-        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+        headers: { 'Content-Type': 'application/json; charset=utf-8' }
       }));
     }
-    if (url.pathname === '/' && request.method === 'GET') {
-      return Response.redirect(APP_ORIGIN + '/', 302);
-    }
+    if (url.pathname === '/' && request.method === 'GET') return Response.redirect(APP_ORIGIN + '/', 302);
     if (url.pathname === '/p' && request.method === 'GET') {
       const target = new URL('/phone.html', APP_ORIGIN);
       target.search = url.search;
       return Response.redirect(target.href, 302);
     }
-    if (url.pathname === '/qr' && request.method === 'GET') {
-      return qr(url);
-    }
+    if (url.pathname === '/qr' && request.method === 'GET') return qr(url);
     if (url.pathname !== '/ws') return secure(new Response('Not found', { status: 404 }));
     if (request.headers.get('Upgrade') !== 'websocket') return secure(new Response('WebSocket attendu', { status: 426 }));
     const origin = request.headers.get('Origin');
@@ -68,30 +64,6 @@ async function qr(url) {
   qrUrl.searchParams.set('format', 'svg');
   qrUrl.searchParams.set('data', target.href);
   return Response.redirect(qrUrl.href, 302);
-}
-
-function secure(response) {
-  const headers = new Headers(response.headers);
-  headers.set('X-Content-Type-Options', 'nosniff');
-  headers.set('X-Frame-Options', 'DENY');
-  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  headers.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), fullscreen=(self)');
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-}
-async function qr(url) {
-  const text = url.searchParams.get('t') || '';
-  let target;
-  try { target = new URL(text); } catch { return new Response('QR invalide', { status: 400 }); }
-  const codes = target.searchParams.getAll('c');
-  const relayModes = target.searchParams.getAll('turntest');
-  const code = codes[0] || '';
-  const paramsAllowed = [...target.searchParams.keys()].every(key => key === 'c' || key === 'turntest');
-  const relayModeValid = relayModes.length === 0 || (relayModes.length === 1 && relayModes[0] === '1');
-  if (target.origin !== url.origin || target.pathname !== '/p' || !/^\d{6}$/.test(code) || codes.length !== 1 || !paramsAllowed || !relayModeValid) {
-    return new Response('QR invalide', { status: 400 });
-  }
-  const svg = await QRCode.toString(target.href, { type: 'svg', margin: 1, color: { dark: '#10203A', light: '#FFFFFF' } });
-  return new Response(svg, { headers: { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
 // STUN Cloudflare, plus TURN Cloudflare (TURN_KEY_ID + TURN_API_TOKEN) ou TURN générique (TURN_URL, TURN_USER, TURN_PASS)
