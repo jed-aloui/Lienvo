@@ -1,42 +1,64 @@
 <!doctype html>
 <html lang="fr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Comment Lienvo traite les informations techniques nécessaires à la caméra et au transfert de fichiers.">
-  <meta name="theme-color" content="#EDF1F5">
-  <title>Confidentialité et cookies – Lienvo</title>
-  <link rel="stylesheet" href="/hublot.css">
-  <style>main{max-width:52rem;margin:auto;padding:1.25rem}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}article{padding:clamp(1rem,4vw,2rem);border:1px solid var(--mist);border-radius:18px}h1{margin-bottom:1rem;font-size:clamp(2rem,6vw,3rem)}h2{margin-top:1.8rem;font-size:1.25rem}footer{margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--mist);font-size:.9rem}footer a{margin-right:.5rem}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Notice de confidentialité Lienvo : données techniques, WebRTC, caméra, transferts, conservation et droits RGPD.">
+<meta name="theme-color" content="#EDF1F5">
+<title>Confidentialité et cookies – Lienvo</title>
+<link rel="stylesheet" href="/hublot.css">
+<style>main{max-width:52rem;margin:auto;padding:1.25rem}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}article{padding:clamp(1rem,4vw,2rem);border:1px solid var(--mist);border-radius:18px}h1{margin-bottom:1rem;font-size:clamp(2rem,6vw,3rem)}h2{margin-top:1.8rem;font-size:1.25rem}footer{margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--mist);font-size:.9rem}footer a{margin-right:.5rem}li{margin:.45rem 0}</style>
 </head>
 <body>
 <main>
-  <header><a class="brand" href="/" aria-label="Lienvo, accueil">Lienvo</a><button id="theme" class="btn" type="button" aria-pressed="false">Mode sombre</button></header>
-  <article>
-    <h1>Confidentialité et cookies</h1>
-    <p>Dernière mise à jour : 21 novembre 2026.</p>
-    <p>Lienvo est un projet personnel gratuit. Il ne demande pas de compte et son code applicatif n’intègre pas de publicité, d’outil de mesure d’audience ou de profilage. Cette page décrit les traitements nécessaires au fonctionnement du service. Le fournisseur d’hébergement et les fournisseurs réseau peuvent aussi traiter des données techniques conformément à leurs propres politiques.</p>
-    <h2>Qui est responsable du traitement ?</h2>
-    <p>Le service est édité à titre personnel par Jed Aloui. Pour toute question sur les données traitées par Lienvo, contactez <a href="mailto:jed.aloui.developer@gmail.com">jed.aloui.developer@gmail.com</a>.</p>
-    <h2>Quelles données sont utilisées et pourquoi ?</h2>
-    <ul>
-      <li><strong>Adresse IP et informations de connexion :</strong> elles sont reçues par l’infrastructure Cloudflare lors des requêtes. Le Worker utilise l’adresse IP en mémoire pour limiter les tentatives de saisie de codes invalides. Le but est de sécuriser l’appairage et de faire fonctionner le service.</li>
-      <li><strong>Code d’appairage et signalisation WebRTC :</strong> un code aléatoire est utilisé pour mettre les appareils en relation. Il est à usage unique et expire au bout de cinq minutes s’il n’est pas utilisé. Les messages de signalisation sont relayés temporairement pendant la négociation.</li>
-      <li><strong>Caméra et fichiers :</strong> quand vous l’activez ou choisissez un fichier, les données sont transmises directement entre les deux navigateurs par WebRTC si le réseau le permet. Le service Lienvo ne les enregistre pas dans une base applicative. Des relais réseau peuvent être utilisés selon la configuration et le réseau ; les informations réseau nécessaires peuvent alors être traitées par les fournisseurs concernés et visibles par l’appareil appairé.</li>
-      <li><strong>Préférence d’apparence :</strong> votre choix du thème clair ou sombre peut être conservé dans le stockage local de votre navigateur. Cette préférence reste sur votre appareil et n’est pas envoyée à Lienvo.</li>
-    </ul>
-    <h2>Base légale, destinataires et durée</h2>
-    <p>La base légale est l’exécution du service demandé pour l’appairage et l’envoi de fichiers ; la limitation des tentatives d’appairage repose sur l’intérêt légitime à protéger le service contre les essais abusifs. Les destinataires techniques sont Cloudflare, qui héberge le Worker et son objet durable, ainsi que les services réseau nécessaires à WebRTC selon la configuration. Les codes et messages d’appairage sont temporaires ; le code expire après cinq minutes. Lienvo ne met pas en place de compte ni de base applicative pour conserver les vidéos ou fichiers. Les traitements techniques et journaux éventuellement produits par Cloudflare sont soumis à ses propres réglages, durées et conditions. Cloudflare indique traiter des métadonnées de trafic qui peuvent inclure des adresses IP pendant une période limitée ; consultez sa documentation pour les informations applicables à son service.</p>
-    <p>Cloudflare peut traiter certaines métadonnées dans différents pays, y compris aux États-Unis et dans l’Union européenne. Pour les détails sur ses garanties et traitements, consultez sa <a href="https://www.cloudflare.com/trust-hub/gdpr/" target="_blank" rel="noopener noreferrer">page RGPD</a> et sa <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">politique de confidentialité</a>.</p>
-    <h2>Vos droits</h2>
-    <p>Vous pouvez contacter l’éditeur à l’adresse ci-dessus pour demander l’accès aux données personnelles vous concernant, leur rectification ou leur effacement, ou exercer les autres droits applicables. Comme Lienvo ne crée pas de compte et que les données de session sont temporaires, il peut être nécessaire de fournir suffisamment d’éléments pour retrouver une session précise. Vous pouvez aussi déposer une réclamation auprès de la <a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener noreferrer">CNIL</a>.</p>
-    <h2>Cookies et autres traceurs</h2>
-    <p>Le code applicatif de Lienvo ne dépose pas de cookie publicitaire ou de mesure d’audience et ne charge pas de police ou de générateur de QR code tiers. Le thème est enregistré, si le navigateur le permet, dans son stockage local ; ce n’est pas un cookie et cette préférence n’est pas transmise au serveur. Les protections de l’hébergeur peuvent toutefois utiliser des mécanismes techniques ou déposer des cookies selon la configuration du domaine. Le comportement effectif doit être vérifié sur le site en production après tout changement de sécurité ou l’ajout d’un nouvel outil. Si des traceurs soumis au consentement sont ajoutés, l’information et le recueil du consentement devront être adaptés avant leur activation.</p>
-    <p>La CNIL explique les règles applicables aux <a href="https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies" target="_blank" rel="noopener noreferrer">cookies et autres traceurs</a> ainsi que les informations à communiquer aux personnes dans ses recommandations sur la <a href="https://www.cnil.fr/fr/conformite-rgpd-information-des-personnes-et-transparence" target="_blank" rel="noopener noreferrer">transparence RGPD</a>.</p>
-    <h2>Sécurité et précautions</h2>
-    <p>Ne communiquez le code qu’au téléphone que vous voulez relier. N’activez pas la caméra et ne transférez pas de fichiers contenant des informations sensibles sur un réseau ou un appareil que vous ne contrôlez pas. La connexion directe peut révéler des informations réseau aux appareils appairés.</p>
-  </article>
-  <footer><a href="/conditions.html">Conditions d’utilisation</a><a href="/mentions-legales.html">Mentions légales</a></footer>
+<header><a class="brand" href="/" aria-label="Lienvo, accueil">Lienvo</a><button id="theme" class="btn" type="button" aria-pressed="false">Mode sombre</button></header>
+<article>
+<h1>Notice de confidentialité et cookies</h1>
+<p><strong>Dernière mise à jour : 1er janvier 2027.</strong></p>
+<p>Cette notice explique les traitements de données personnelles liés à Lienvo, service gratuit permettant de relier un téléphone à un ordinateur, d’utiliser la caméra du téléphone et de transférer des fichiers entre les deux appareils. Lienvo ne demande pas la création d’un compte. Elle décrit le code et les réglages contrôlés par l’éditeur ; les prestataires techniques peuvent effectuer leurs propres traitements selon leurs documents contractuels et politiques.</p>
+<h2>1. Responsable du traitement et contact</h2>
+<p>Le service est édité à titre personnel par Jed Aloui. Pour toute question ou demande concernant les données traitées pour le fonctionnement de Lienvo, écrivez à <a href="mailto:jed.aloui.developer@gmail.com">jed.aloui.developer@gmail.com</a>. Les coordonnées de l’éditeur figurent également dans les <a href="/mentions-legales.html">mentions légales</a>.</p>
+<h2>2. Données traitées, finalités et bases légales</h2>
+<ul>
+<li><strong>Adresse IP :</strong> le Worker lit l’adresse IP transmise par Cloudflare pour limiter les tentatives de saisie de codes invalides et protéger l’appairage. Cette adresse est utilisée dans un compteur temporaire en mémoire, et non dans une base de données applicative. Le compteur applique une fenêtre d’une minute et bloque après huit tentatives invalides. Base légale : intérêt légitime à sécuriser le service.</li>
+<li><strong>Code d’appairage :</strong> un code aléatoire à six chiffres est conservé temporairement en mémoire pour permettre une seule mise en relation. Il expire au bout de cinq minutes s’il n’est pas utilisé et est supprimé de la session lors de l’appairage ou de sa fermeture. Base légale : exécution du service demandé.</li>
+<li><strong>Messages de signalisation WebRTC :</strong> les descriptions de session et candidats réseau nécessaires à l’établissement de la connexion sont relayés en temps réel entre les deux appareils par le Worker. Ils ne sont pas enregistrés dans une base applicative. Ils peuvent contenir des informations techniques de réseau, notamment des adresses IP ou des informations permettant d’établir la connexion. Base légale : exécution du service demandé.</li>
+<li><strong>Caméra et fichiers :</strong> la caméra ne démarre qu’après une action de l’utilisateur et l’autorisation du navigateur. Lienvo ne demande pas l’accès au microphone. Les fichiers sont sélectionnés par l’utilisateur. Le flux vidéo et les fichiers circulent directement entre les appareils lorsque le réseau le permet ; sinon, un relais TURN peut transporter le trafic. Le code de Lienvo ne stocke pas ces contenus dans une base de données ou un espace de stockage applicatif. Base légale : exécution du service demandé.</li>
+<li><strong>Préférence de thème :</strong> le choix clair/sombre peut être conservé dans le stockage local du navigateur sous la clé « lienvo-theme » (l’ancien nom « hublot-theme » peut aussi être lu). Cette préférence reste sur l’appareil et n’est pas envoyée au serveur.</li>
+</ul>
+<h2>3. Destinataires et prestataires</h2>
+<ul>
+<li><strong>Cloudflare :</strong> fournit le Worker de signalisation, le Durable Object qui gère les sessions temporaires, ainsi que les services STUN/TURN utilisés pour établir ou relayer les connexions WebRTC. Cloudflare reçoit nécessairement des données techniques de connexion. Le Worker génère des identifiants TURN temporaires d’une validité demandée de 24 heures ; ils sont communiqués uniquement aux deux appareils appairés.</li>
+<li><strong>Vercel :</strong> héberge et distribue les pages statiques du site. En tant que fournisseur d’hébergement et de réseau de diffusion, Vercel peut traiter des informations techniques de requête et de sécurité conformément à ses conditions, à sa politique de confidentialité et aux réglages du compte.</li>
+<li><strong>Appareil appairé et fournisseurs d’accès/réseau :</strong> les données vidéo, fichiers et informations de connexion sont accessibles à l’appareil destinataire et peuvent transiter par les réseaux des opérateurs ou par un relais TURN selon la connexion établie.</li>
+</ul>
+<p>Le Worker Lienvo ne journalise pas volontairement le contenu des messages, des vidéos ou des fichiers. Au 1er janvier 2027, les journaux Workers Logs et les traces Cloudflare du Worker Lienvo sont désactivés dans la configuration vérifiée. Cela ne signifie pas que Cloudflare ou Vercel ne traitent aucune métadonnée technique dans le cadre de leurs propres services, de la sécurité de leur infrastructure ou de leurs obligations légales.</p>
+<h2>4. Durées de conservation</h2>
+<ul>
+<li><strong>Code d’appairage :</strong> cinq minutes maximum s’il n’est pas utilisé ; usage unique dès l’appairage.</li>
+<li><strong>Compteur anti-abus associé à l’adresse IP :</strong> fenêtre fonctionnelle de soixante secondes, conservée uniquement en mémoire du Durable Object. Une entrée expirée devient inactive et est supprimée lors de son prochain contrôle ou lorsque l’instance mémoire est détruite. Elle n’est pas écrite dans un stockage persistant par le code Lienvo.</li>
+<li><strong>Signalisation WebRTC :</strong> traitement en transit pendant l’établissement et la durée de la session ; aucune conservation applicative prévue après le relais du message.</li>
+<li><strong>Vidéo et fichiers :</strong> aucune conservation par Lienvo. Le navigateur destinataire peut toutefois créer un téléchargement local ; sa conservation dépend de l’utilisateur et de son appareil.</li>
+<li><strong>Identifiants TURN :</strong> leur validité technique est limitée à 24 heures par la demande envoyée au service TURN. Cette durée n’est pas une durée de conservation des données de connexion par le fournisseur.</li>
+<li><strong>Métadonnées d’hébergement et de réseau :</strong> leurs durées sont déterminées par Cloudflare et Vercel selon les services, contrats, réglages et obligations applicables. L’éditeur ne dispose pas d’un réglage Lienvo permettant de fixer ou de garantir une durée unique pour l’ensemble de ces journaux. Consultez les documents des prestataires indiqués ci-dessous.</li>
+</ul>
+<h2>5. Transferts hors de l’Espace économique européen</h2>
+<p>Cloudflare, Inc. et Vercel, Inc. sont des sociétés établies aux États-Unis. Selon le service utilisé, la configuration et les sous-traitants de chaque fournisseur, certaines données techniques peuvent être traitées ou accessibles depuis des pays situés hors de l’Espace économique européen. Les mécanismes de transfert et garanties applicables doivent être appréciés au regard du contrat effectivement souscrit, des services activés et de la configuration du compte. Les documents publics des prestataires ne remplacent pas la vérification de ces éléments dans le compte Lienvo.</p>
+<p>Documents des prestataires : <a href="https://www.cloudflare.com/trust-hub/gdpr/" target="_blank" rel="noopener noreferrer">informations RGPD de Cloudflare</a>, <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">politique de confidentialité Cloudflare</a>, <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">politique de confidentialité Vercel</a> et <a href="https://vercel.com/legal/dpa" target="_blank" rel="noopener noreferrer">addendum de traitement des données Vercel</a>. L’applicabilité d’un addendum contractuel dépend notamment de l’offre et du contrat Vercel réellement souscrits.</p>
+<h2>6. Vos droits</h2>
+<p>Dans les conditions prévues par le RGPD, vous pouvez demander l’accès aux données personnelles vous concernant, leur rectification, leur effacement ou la limitation du traitement. Vous pouvez également vous opposer à un traitement fondé sur l’intérêt légitime et exercer, lorsque les conditions sont réunies, votre droit à la portabilité. Lorsque le traitement repose sur le consentement, vous pouvez le retirer à tout moment pour l’avenir.</p>
+<p>Pour exercer vos droits, écrivez à <a href="mailto:jed.aloui.developer@gmail.com">jed.aloui.developer@gmail.com</a> en précisant votre demande et les éléments raisonnablement nécessaires pour identifier le traitement concerné. Ne transmettez pas de pièce d’identité sauf si cela est nécessaire en cas de doute raisonnable sur votre identité ; si un justificatif est nécessaire, limitez les informations communiquées au strict nécessaire. Une réponse est apportée dans les délais prévus par le RGPD, en principe sous un mois.</p>
+<p>Vous pouvez également introduire une réclamation auprès de la <a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener noreferrer">Commission nationale de l’informatique et des libertés (CNIL)</a>.</p>
+<h2>7. Cookies, stockage local et traceurs</h2>
+<p>Le code applicatif actuellement publié ne dépose pas de cookie publicitaire ou de mesure d’audience et n’intègre pas de solution d’analyse d’audience, de profilage, de police distante ou de générateur de QR code tiers. Le générateur de QR code est fourni localement par le site. Le thème est mémorisé dans le stockage local du navigateur ; il n’est pas envoyé au serveur. Ce stockage est utilisé pour conserver le réglage d’apparence et peut être effacé depuis les paramètres du navigateur.</p>
+<p>Les prestataires d’hébergement ou de sécurité peuvent mettre en œuvre leurs propres mécanismes techniques, notamment pour la sécurité, la distribution du contenu ou la prévention des abus. Leur présence et leur qualification doivent être vérifiées dans la configuration effective du domaine et des services. Si un traceur non exempté est ajouté par Lienvo, il ne sera activé qu’après mise en place d’une information et d’un recueil du consentement conformes lorsque celui-ci est requis.</p>
+<p>Pour en savoir plus : <a href="https://www.cnil.fr/fr/cookies-et-autres-traceurs/que-dit-la-loi" target="_blank" rel="noopener noreferrer">règles CNIL sur les cookies et autres traceurs</a>.</p>
+<h2>8. Sécurité et précautions d’utilisation</h2>
+<p>Les pages sont distribuées en HTTPS et la signalisation utilise une connexion WebSocket sécurisée. WebRTC chiffre les flux de communication. Selon la connexion, les informations réseau peuvent néanmoins être visibles par les appareils appairés et les métadonnées nécessaires peuvent être traitées par les fournisseurs réseau. Le code d’appairage est un secret temporaire : ne le partagez qu’avec l’appareil voulu. Vérifiez le destinataire avant d’activer la caméra ou d’envoyer un fichier. Évitez de transférer des informations sensibles sur un appareil ou un réseau que vous ne contrôlez pas.</p>
+<h2>9. Mise à jour de la notice</h2>
+<p>Cette notice peut être mise à jour en cas d’évolution des fonctions, des prestataires, des réglages techniques ou de la réglementation. La date de dernière mise à jour figure en haut de page. Les changements importants seront signalés sur le site lorsque cela est approprié.</p>
+</article>
+<footer><a href="/conditions.html">Conditions d’utilisation</a><a href="/mentions-legales.html">Mentions légales</a></footer>
 </main>
 <script src="/theme.js" defer></script>
 </body>
