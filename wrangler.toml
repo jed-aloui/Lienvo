@@ -2,12 +2,6 @@ name = "lienvo"
 main = "src/worker.js"
 compatibility_date = "2025-01-01"
 
-[assets]
-directory = "./public"
-binding = "ASSETS"
-html_handling = "none"
-run_worker_first = ["/", "/p", "/ws", "/qr"]
-
 [[durable_objects.bindings]]
 name = "HUB"
 class_name = "Hub"

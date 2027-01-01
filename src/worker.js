@@ -1,55 +1,40 @@
 // Lienvo sur Cloudflare Workers : pages statiques + appairage (Durable Object).
 // La vidéo et les fichiers ne passent jamais ici : ils vont en pair à pair (WebRTC).
 import { DurableObject } from 'cloudflare:workers';
-import QRCode from 'qrcode';
 
 const TTL = 5 * 60 * 1000;  // validité d'un code
 const MAX_FAILS = 8;        // essais ratés par IP et par minute
 
+const APP_ORIGIN = 'https://lienvo.jed-aloui.xyz';
+
+function secureHeaders(extra = {}) {
+  return {
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(), fullscreen=(self)',
+    'Cache-Control': 'no-store',
+    ...extra
+  };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const asset = path => env.ASSETS.fetch(new Request(new URL(path, url), request));
-
-    if (url.pathname === '/ws') {
-      if (request.headers.get('Upgrade') !== 'websocket') return secure(new Response('WebSocket attendu', { status: 426 }));
-      const origin = request.headers.get('Origin');
-      if (!origin || new URL(origin).origin !== url.origin) return secure(new Response('Origine refusée', { status: 403 }));
-      return env.HUB.get(env.HUB.idFromName('global')).fetch(request);
+    if (url.pathname === '/health' && request.method === 'GET') {
+      return new Response(JSON.stringify({ service: 'lienvo-signaling', status: 'ok' }), {
+        headers: secureHeaders({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' })
+      });
     }
-    if (url.pathname === '/qr') return secure(await qr(url));
-    if (url.pathname === '/') return secure(await asset('/index.html'));
-    if (url.pathname === '/p') return secure(await asset('/phone.html'));
-    if (url.pathname === '/conditions.html') return secure(await asset('/conditions.html'));
-    if (url.pathname === '/confidentialite.html') return secure(await asset('/confidentialite.html'));
-    if (url.pathname === '/mentions-legales.html') return secure(await asset('/mentions-legales.html'));
-    return secure(await env.ASSETS.fetch(request));
+    if (url.pathname !== '/ws') return new Response('Not found', { status: 404, headers: secureHeaders() });
+    if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket attendu', { status: 426, headers: secureHeaders() });
+    const origin = request.headers.get('Origin');
+    let allowed = false;
+    try { allowed = new URL(origin).origin === APP_ORIGIN; } catch {}
+    if (!allowed) return new Response('Origine refusée', { status: 403, headers: secureHeaders() });
+    return env.HUB.get(env.HUB.idFromName('global')).fetch(request);
   }
 };
-
-function secure(response) {
-  const headers = new Headers(response.headers);
-  headers.set('X-Content-Type-Options', 'nosniff');
-  headers.set('X-Frame-Options', 'DENY');
-  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  headers.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), fullscreen=(self)');
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-}
-async function qr(url) {
-  const text = url.searchParams.get('t') || '';
-  let target;
-  try { target = new URL(text); } catch { return new Response('QR invalide', { status: 400 }); }
-  const codes = target.searchParams.getAll('c');
-  const relayModes = target.searchParams.getAll('turntest');
-  const code = codes[0] || '';
-  const paramsAllowed = [...target.searchParams.keys()].every(key => key === 'c' || key === 'turntest');
-  const relayModeValid = relayModes.length === 0 || (relayModes.length === 1 && relayModes[0] === '1');
-  if (target.origin !== url.origin || target.pathname !== '/p' || !/^\d{6}$/.test(code) || codes.length !== 1 || !paramsAllowed || !relayModeValid) {
-    return new Response('QR invalide', { status: 400 });
-  }
-  const svg = await QRCode.toString(target.href, { type: 'svg', margin: 1, color: { dark: '#10203A', light: '#FFFFFF' } });
-  return new Response(svg, { headers: { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'no-store' } });
-}
 
 // STUN Cloudflare, plus TURN Cloudflare (TURN_KEY_ID + TURN_API_TOKEN) ou TURN générique (TURN_URL, TURN_USER, TURN_PASS)
 async function iceConfig(env) {
@@ -112,8 +97,23 @@ export class Hub extends DurableObject {
     return f.n >= MAX_FAILS;
   }
   fail(ip) {
-    const f = this.fails.get(ip) || { n: 0, until: Date.now() + 60000 };
-    f.n++; this.fails.set(ip, f);
+    const now = Date.now();
+    let f = this.fails.get(ip);
+    if (!f || now >= f.until) {
+      f = { n: 0, until: now + 60000 };
+      this.fails.set(ip, f);
+      setTimeout(() => {
+        if (this.fails.get(ip) === f && Date.now() >= f.until) this.fails.delete(ip);
+      }, 60000);
+    }
+    f.n++;
+    this.fails.set(ip, f);
+    if (this.fails.size > 4096) {
+      for (const [key, value] of this.fails) {
+        if (Date.now() >= value.until) this.fails.delete(key);
+        if (this.fails.size <= 3072) break;
+      }
+    }
   }
 
   newCode() {
@@ -163,8 +163,10 @@ export class Hub extends DurableObject {
       if (c.peer !== room.pc) return;
       this.send(room.pc, { type: 'paired', ...ice });
       this.send(c, { type: 'paired', ...ice });
-    } else if (m.type === 'signal' && c.peer) {
-      this.send(c.peer, { type: 'signal', data: m.data });
+    } else if (m.type === 'signal' && c.peer && m.data && typeof m.data === 'object' && !Array.isArray(m.data)) {
+      const hasSdp = typeof m.data.sdp === 'object' && m.data.sdp !== null;
+      const hasCandidate = typeof m.data.candidate === 'object' && m.data.candidate !== null;
+      if (hasSdp !== hasCandidate) this.send(c.peer, { type: 'signal', data: m.data });
     }
   }
 
