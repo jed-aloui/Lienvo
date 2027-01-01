@@ -2,6 +2,9 @@ name = "lienvo"
 main = "src/worker.js"
 compatibility_date = "2025-01-01"
 
+[vars]
+TURN_KEY_ID = "be40488e5541d7236def44fe413bbbe5"
+
 [assets]
 directory = "./public"
 binding = "ASSETS"
