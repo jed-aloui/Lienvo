@@ -76,6 +76,7 @@
   </footer>
 </main>
 
+<script src="/theme.js" defer></script>
 <script>
 const $ = s => document.querySelector(s);
 const forceRelay = new URLSearchParams(location.search).get('turntest') === '1';
@@ -183,7 +184,7 @@ function receiveFileData(event) {
 }
 async function start() {
   try {
-    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    ws = new WebSocket('wss://lienvo.jed-aloui-personal.workers.dev/ws');
     ws.onopen = () => {
       setState('Connecté au serveur', true);
       ws.send(JSON.stringify({ type: 'host' }));
