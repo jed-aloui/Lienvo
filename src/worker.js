@@ -56,7 +56,7 @@ async function qr(url) {
   const code = codes[0] || '';
   const paramsAllowed = [...target.searchParams.keys()].every(key => key === 'c' || key === 'turntest');
   const relayModeValid = relayModes.length === 0 || (relayModes.length === 1 && relayModes[0] === '1');
-  if (target.origin !== url.origin || target.pathname !== '/p' || !/^\\d{6}$/.test(code) || codes.length !== 1 || !paramsAllowed || !relayModeValid) {
+  if (target.origin !== url.origin || target.pathname !== '/p' || !/^\d{6}$/.test(code) || codes.length !== 1 || !paramsAllowed || !relayModeValid) {
     return secure(new Response('QR invalide', { status: 400 }));
   }
   const qrUrl = new URL('https://api.qrserver.com/v1/create-qr-code/');
