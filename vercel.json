@@ -1,0 +1,9 @@
+{
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/p",
+      "destination": "/phone.html"
+    }
+  ]
+}
