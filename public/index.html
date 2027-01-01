@@ -59,7 +59,7 @@
 
     <div class="panel">
       <h2>Caméra en direct</h2>
-      <video id="video" autoplay playsinline></video>
+      <video id="video" autoplay muted playsinline></video>
       <p id="status" class="hint">En attente du téléphone…</p>
       <div class="controls">
         <button id="flip" class="btn" disabled>Changer de caméra</button>
@@ -116,10 +116,19 @@ function setupPeer() {
   if (forceRelay) rtcConfig.iceTransportPolicy = 'relay';
   pc = new RTCPeerConnection(rtcConfig);
   pc.onicecandidate = e => { if (e.candidate) signal({ candidate: e.candidate }); };
-  pc.ontrack = e => {
-    $('#video').srcObject = e.streams[0];
-    $('#status').textContent = 'La caméra du téléphone est en direct.';
-    setState('Téléphone connecté', true);
+  pc.ontrack = async e => {
+    const video = $('#video');
+    video.muted = true; // Lienvo ne transmet pas d'audio : autoriser l’autoplay sans geste utilisateur.
+    video.srcObject = e.streams[0] || new MediaStream([e.track]);
+    try {
+      await video.play();
+      $('#status').textContent = 'La caméra du téléphone est en direct.';
+      setState('Téléphone connecté', true);
+    } catch (error) {
+      $('#status').textContent = 'Flux reçu. Cliquez sur la vidéo pour démarrer la lecture.';
+      setState('Flux vidéo reçu', true);
+      console.warn('Lecture vidéo distante bloquée', error);
+    }
   };
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === 'connected') setState('Téléphone connecté', true);
