@@ -1,55 +1,29 @@
 // Lienvo sur Cloudflare Workers : pages statiques + appairage (Durable Object).
 // La vidéo et les fichiers ne passent jamais ici : ils vont en pair à pair (WebRTC).
 import { DurableObject } from 'cloudflare:workers';
-import QRCode from 'qrcode';
 
 const TTL = 5 * 60 * 1000;  // validité d'un code
 const MAX_FAILS = 8;        // essais ratés par IP et par minute
 
+const APP_ORIGIN = 'https://lienvo.jed-aloui.xyz';
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const asset = path => env.ASSETS.fetch(new Request(new URL(path, url), request));
-
-    if (url.pathname === '/ws') {
-      if (request.headers.get('Upgrade') !== 'websocket') return secure(new Response('WebSocket attendu', { status: 426 }));
-      const origin = request.headers.get('Origin');
-      if (!origin || new URL(origin).origin !== url.origin) return secure(new Response('Origine refusée', { status: 403 }));
-      return env.HUB.get(env.HUB.idFromName('global')).fetch(request);
+    if (url.pathname === '/health' && request.method === 'GET') {
+      return Response.json({ service: 'lienvo-signaling', status: 'ok' }, {
+        headers: { 'Cache-Control': 'no-store' }
+      });
     }
-    if (url.pathname === '/qr') return secure(await qr(url));
-    if (url.pathname === '/') return secure(await asset('/index.html'));
-    if (url.pathname === '/p') return secure(await asset('/phone.html'));
-    if (url.pathname === '/conditions.html') return secure(await asset('/conditions.html'));
-    if (url.pathname === '/confidentialite.html') return secure(await asset('/confidentialite.html'));
-    if (url.pathname === '/mentions-legales.html') return secure(await asset('/mentions-legales.html'));
-    return secure(await env.ASSETS.fetch(request));
+    if (url.pathname !== '/ws') return new Response('Not found', { status: 404 });
+    if (request.headers.get('Upgrade') !== 'websocket') return new Response('WebSocket attendu', { status: 426 });
+    const origin = request.headers.get('Origin');
+    let allowed = false;
+    try { allowed = new URL(origin).origin === APP_ORIGIN; } catch {}
+    if (!allowed) return new Response('Origine refusée', { status: 403 });
+    return env.HUB.get(env.HUB.idFromName('global')).fetch(request);
   }
 };
-
-function secure(response) {
-  const headers = new Headers(response.headers);
-  headers.set('X-Content-Type-Options', 'nosniff');
-  headers.set('X-Frame-Options', 'DENY');
-  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  headers.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), fullscreen=(self)');
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-}
-async function qr(url) {
-  const text = url.searchParams.get('t') || '';
-  let target;
-  try { target = new URL(text); } catch { return new Response('QR invalide', { status: 400 }); }
-  const codes = target.searchParams.getAll('c');
-  const relayModes = target.searchParams.getAll('turntest');
-  const code = codes[0] || '';
-  const paramsAllowed = [...target.searchParams.keys()].every(key => key === 'c' || key === 'turntest');
-  const relayModeValid = relayModes.length === 0 || (relayModes.length === 1 && relayModes[0] === '1');
-  if (target.origin !== url.origin || target.pathname !== '/p' || !/^\d{6}$/.test(code) || codes.length !== 1 || !paramsAllowed || !relayModeValid) {
-    return new Response('QR invalide', { status: 400 });
-  }
-  const svg = await QRCode.toString(target.href, { type: 'svg', margin: 1, color: { dark: '#10203A', light: '#FFFFFF' } });
-  return new Response(svg, { headers: { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'no-store' } });
-}
 
 // STUN Cloudflare, plus TURN Cloudflare (TURN_KEY_ID + TURN_API_TOKEN) ou TURN générique (TURN_URL, TURN_USER, TURN_PASS)
 async function iceConfig(env) {
