@@ -98,12 +98,17 @@ function signalPing() {
 }
 function showCode(code) {
   $('#code').textContent = code.slice(0, 3) + ' ' + code.slice(3);
-  const phoneUrl = new URL('/p', location.origin);
+  // Le QR et la page téléphone sont servis par le Worker Cloudflare,
+  // car Vercel ne possède pas les routes /qr et /p du Worker.
+  const workerOrigin = 'https://lienvo.jed-aloui-personal.workers.dev';
+  const phoneUrl = new URL('/p', workerOrigin);
   phoneUrl.searchParams.set('c', code);
   if (forceRelay) phoneUrl.searchParams.set('turntest', '1');
   const link = phoneUrl.href;
   $('#phoneLink').innerHTML = '<a href="' + link + '" target="_blank" rel="noopener">Ouvrir la page téléphone</a>';
-  $('#qr').src = '/qr?t=' + encodeURIComponent(link);
+  const qrUrl = new URL('/qr', workerOrigin);
+  qrUrl.searchParams.set('t', link);
+  $('#qr').src = qrUrl.href;
   $('#qr').hidden = false;
 }
 function setupPeer() {
