@@ -17,7 +17,7 @@
     .layout{display:grid;grid-template-columns:1.2fr .8fr;gap:2rem;align-items:start}
     .panel{border:2px solid var(--ink);border-radius:18px;padding:1.5rem;background:var(--surface)}
     #code{font:800 clamp(2.5rem,7vw,4rem)/1 var(--display);letter-spacing:.08em;background:var(--chalk);padding:1rem;border-radius:12px;text-align:center;margin:1rem 0}
-    #qr{display:block;width:190px;height:190px;margin:1rem auto}
+    #qr{width:198px;height:198px;margin:1rem auto;padding:4px;background:#fff;border-radius:8px}#qr img,#qr canvas{display:block!important;width:190px!important;height:190px!important}
     #video{width:100%;aspect-ratio:16/9;object-fit:contain;background:#10203A;border-radius:12px}
     .controls{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
     #files{padding:0;list-style:none}
@@ -48,7 +48,7 @@
       <div class="panel">
         <strong>Code d’appairage</strong>
         <div id="code">Connexion…</div>
-        <img id="qr" alt="QR code de connexion" hidden>
+        <div id="qr" role="img" aria-label="QR code de connexion" hidden></div>
         <p id="phoneLink" class="hint" style="text-align:center"></p>
       </div>
       <div class="panel" style="margin-top:1rem">
@@ -77,6 +77,7 @@
 </main>
 
 <script src="/theme.js" defer></script>
+<script src="/qrcode.min.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const forceRelay = new URLSearchParams(location.search).get('turntest') === '1';
@@ -106,10 +107,17 @@ function showCode(code) {
   if (forceRelay) phoneUrl.searchParams.set('turntest', '1');
   const link = phoneUrl.href;
   $('#phoneLink').innerHTML = '<a href="' + link + '" target="_blank" rel="noopener">Ouvrir la page téléphone</a>';
-  const qrUrl = new URL('/qr', workerOrigin);
-  qrUrl.searchParams.set('t', link);
-  $('#qr').src = qrUrl.href;
-  $('#qr').hidden = false;
+  const qrBox = $('#qr');
+  qrBox.replaceChildren();
+  new QRCode(qrBox, {
+    text: link,
+    width: 190,
+    height: 190,
+    colorDark: '#10203A',
+    colorLight: '#FFFFFF',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+  qrBox.hidden = false;
 }
 function setupPeer() {
   const rtcConfig = { iceServers: ice };
