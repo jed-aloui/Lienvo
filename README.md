@@ -46,23 +46,19 @@ Le serveur local démarre sur le port `3000` par défaut. Ouvrez `http://localho
 
 Si un réseau nécessite un serveur TURN, le serveur Node local accepte les variables d’environnement `TURN_URL`, `TURN_USER` et `TURN_PASS`. `TURN_URL` peut contenir plusieurs adresses séparées par des virgules. Ne placez jamais de mots de passe ou de jetons dans le dépôt Git.
 
-## Déploiement Cloudflare Workers
+## Déploiement en production
 
-Le dépôt contient `wrangler.toml`, le Worker dans `src/worker.js` et les fichiers statiques dans `public/`. Le Worker utilise les assets Cloudflare et le Durable Object `Hub` pour l’appairage et la signalisation.
+L'interface est hébergée comme site statique sur Vercel à partir du dossier `public/`. Le fichier `vercel.json` redirige en interne `/p` vers `/phone.html`.
 
-Pour une prévisualisation locale du Worker :
+L'appairage et la signalisation WebRTC passent par le Worker Cloudflare `lienvo` et son Durable Object `Hub`, exposé sur `wss://lienvo.jed-aloui-developer.workers.dev/ws`. Le Worker n'accepte que l'origine de production `https://lienvo.jed-aloui.xyz`. Le flux vidéo et les fichiers restent transportés directement entre les deux navigateurs avec WebRTC.
 
-```bash
-npx wrangler dev
-```
-
-Pour déployer avec Wrangler, configurez d’abord l’authentification Cloudflare, puis vérifiez dans le tableau de bord que le Worker cible est bien `lienvo` et que le binding Durable Object `HUB` est configuré correctement :
+Le Worker se déploie avec Wrangler depuis le dépôt :
 
 ```bash
 npx wrangler deploy
 ```
 
-Les identifiants TURN Cloudflare éventuels doivent être enregistrés comme secrets ou variables dans Cloudflare, jamais dans un fichier public. Un push sur une branche de production reliée à Workers Builds peut lancer un déploiement automatique : vérifiez la branche et la configuration du projet avant de pousser.
+Les secrets TURN Cloudflare sont `TURN_KEY_ID` et `TURN_API_TOKEN`. Ils doivent rester enregistrés dans les secrets du Worker, jamais dans le dépôt. Sans ces secrets, le service conserve le serveur STUN et peut fonctionner sur les réseaux compatibles ; certains réseaux nécessitent un relais TURN.
 
 ## Structure du dépôt
 
