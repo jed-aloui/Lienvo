@@ -1,40 +1,74 @@
 // Lienvo sur Cloudflare Workers : pages statiques + appairage (Durable Object).
 // La vidéo et les fichiers ne passent jamais ici : ils vont en pair à pair (WebRTC).
 import { DurableObject } from 'cloudflare:workers';
-import QRCode from 'qrcode';
 
 const TTL = 5 * 60 * 1000;  // validité d'un code
 const MAX_FAILS = 8;        // essais ratés par IP et par minute
 
+const APP_ORIGIN = 'https://lienvo-sdk-7789.vercel.app';
+const ALLOWED_ORIGINS = new Set([
+  APP_ORIGIN,
+  'https://lienvo.jed-aloui.xyz',
+  'https://lienvo-seven.vercel.app',
+  'https://lienvo-git-main-sdk-7789.vercel.app'
+]);
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const asset = path => env.ASSETS.fetch(new Request(new URL(path, url), request));
-
-    if (url.pathname === '/ws') {
-      if (request.headers.get('Upgrade') !== 'websocket') return secure(new Response('WebSocket attendu', { status: 426 }));
-      const origin = request.headers.get('Origin');
-      const allowedOrigins = new Set([
-        url.origin,
-        'https://lienvo-sdk-7789.vercel.app',
-        'https://lienvo-ldzz4hsqz-sdk-7789.vercel.app',
-        'https://lienvo.vercel.app',
-        'https://lienvo.jed-aloui.xyz'
-      ]);
-      let requestOrigin = '';
-      try { requestOrigin = origin ? new URL(origin).origin : ''; } catch {}
-      if (!allowedOrigins.has(requestOrigin)) return secure(new Response('Origine refusée', { status: 403 }));
-      return env.HUB.get(env.HUB.idFromName('global')).fetch(request);
+    if (url.pathname === '/health' && request.method === 'GET') {
+      return secure(new Response(JSON.stringify({ service: 'lienvo-signaling', status: 'ok' }), {
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }
+      }));
     }
-    if (url.pathname === '/qr') return secure(await qr(url));
-    if (url.pathname === '/') return secure(await asset('/index.html'));
-    if (url.pathname === '/p') return secure(await asset('/phone.html'));
-    if (url.pathname === '/conditions.html') return secure(await asset('/conditions.html'));
-    if (url.pathname === '/confidentialite.html') return secure(await asset('/confidentialite.html'));
-    if (url.pathname === '/mentions-legales.html') return secure(await asset('/mentions-legales.html'));
-    return secure(await env.ASSETS.fetch(request));
+    if (url.pathname === '/' && request.method === 'GET') {
+      return Response.redirect(APP_ORIGIN + '/', 302);
+    }
+    if (url.pathname === '/p' && request.method === 'GET') {
+      const target = new URL('/phone.html', APP_ORIGIN);
+      target.search = url.search;
+      return Response.redirect(target.href, 302);
+    }
+    if (url.pathname === '/qr' && request.method === 'GET') {
+      return qr(url);
+    }
+    if (url.pathname !== '/ws') return secure(new Response('Not found', { status: 404 }));
+    if (request.headers.get('Upgrade') !== 'websocket') return secure(new Response('WebSocket attendu', { status: 426 }));
+    const origin = request.headers.get('Origin');
+    let requestOrigin = '';
+    try { requestOrigin = origin ? new URL(origin).origin : ''; } catch {}
+    if (!ALLOWED_ORIGINS.has(requestOrigin)) return secure(new Response('Origine refusée', { status: 403 }));
+    return env.HUB.get(env.HUB.idFromName('global')).fetch(request);
   }
 };
+
+function secure(response) {
+  const headers = new Headers(response.headers);
+  headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('X-Frame-Options', 'DENY');
+  headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  headers.set('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), fullscreen=(self)');
+  headers.set('Cache-Control', 'no-store');
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
+async function qr(url) {
+  const raw = url.searchParams.get('t') || '';
+  let target;
+  try { target = new URL(raw); } catch { return secure(new Response('QR invalide', { status: 400 })); }
+  const codes = target.searchParams.getAll('c');
+  const relayModes = target.searchParams.getAll('turntest');
+  const code = codes[0] || '';
+  const paramsAllowed = [...target.searchParams.keys()].every(key => key === 'c' || key === 'turntest');
+  const relayModeValid = relayModes.length === 0 || (relayModes.length === 1 && relayModes[0] === '1');
+  if (target.origin !== url.origin || target.pathname !== '/p' || !/^\\d{6}$/.test(code) || codes.length !== 1 || !paramsAllowed || !relayModeValid) {
+    return secure(new Response('QR invalide', { status: 400 }));
+  }
+  const qrUrl = new URL('https://api.qrserver.com/v1/create-qr-code/');
+  qrUrl.searchParams.set('size', '220x220');
+  qrUrl.searchParams.set('format', 'svg');
+  qrUrl.searchParams.set('data', target.href);
+  return Response.redirect(qrUrl.href, 302);
+}
 
 function secure(response) {
   const headers = new Headers(response.headers);
