@@ -22,7 +22,7 @@
         '#lienvo-auth-card p{color:#536174;line-height:1.5}',
         '#lienvo-auth-card label{display:block;margin:1.2rem 0 .45rem;font-weight:700}',
         '#lienvo-auth-password{box-sizing:border-box;width:100%;padding:.85rem 1rem;border:1px solid #cbd4df;border-radius:10px;font:700 1.15rem/1.3 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}',
-        '#lienvo-auth-submit{width:100%;margin-top:1rem;padding:.9rem 1rem;border:0;border-radius:10px;background:#172b4d;color:#fff;font:700 1rem inherit;cursor:pointer}',
+        '#lienvo-auth-submit{width:100%;margin-top:1rem;padding:.9rem 1rem;border:0;border-radius:10px;background:#172b4d;color:#fff;font:700 1rem system-ui,sans-serif;cursor:pointer}',
         '#lienvo-auth-submit:disabled{opacity:.55;cursor:wait}',
         '#lienvo-auth-error{min-height:1.4em;color:#b42318!important;font-weight:650;font-size:.92rem}'
       ].join('');
