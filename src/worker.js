@@ -27,7 +27,7 @@ export default {
       target.search = url.search;
       return Response.redirect(target.href, 302);
     }
-    if (url.pathname !== '/ws') return secure(new Response('Not found', { status: 404 }));
+    if (url.pathname.startsWith('/admin-api/')) return env.HUB.get(env.HUB.idFromName('global')).fetch(request);\n    if (url.pathname !== '/ws') return secure(new Response('Not found', { status: 404 }));
     if (request.headers.get('Upgrade') !== 'websocket') return secure(new Response('WebSocket attendu', { status: 426 }));
     const origin = request.headers.get('Origin');
     let requestOrigin = '';
@@ -86,7 +86,7 @@ async function iceConfig(env) {
 
 export class Hub extends DurableObject {
   rooms = new Map(); // code -> { pc, timer }
-  fails = new Map(); // ip -> { n, until }
+  fails = new Map(); // ip -> { n, until }\n  adminFails = new Map();
 
   async fetch(request) {
     const [client, server] = Object.values(new WebSocketPair());
@@ -96,6 +96,57 @@ export class Hub extends DurableObject {
     server.addEventListener('close', () => this.leave(c));
     server.addEventListener('error', () => this.leave(c));
     return new Response(null, { status: 101, webSocket: client });
+  }
+
+  async adminRoute(request, url) {
+    const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers } });
+    if (url.pathname === '/admin-api/login' && request.method === 'POST') {
+      const origin = request.headers.get('Origin');
+      if (!origin || !ALLOWED_ORIGINS.has(origin)) return json({ ok: false }, 403);
+      const ip = request.headers.get('cf-connecting-ip') || '?';
+      const now = Date.now();
+      let f = this.adminFails.get(ip);
+      if (f && now > f.until) { this.adminFails.delete(ip); f = null; }
+      if (f && f.count >= 5) return json({ ok: false, error: 'Trop de tentatives. Réessaie dans une minute.' }, 429);
+      let body;
+      try { body = await request.json(); } catch { return json({ ok: false }, 400); }
+      if (typeof body.password !== 'string' || body.password.length < 1 || body.password.length > 4096 || !this.env.ADMIN_PASSWORD) return json({ ok: false, error: 'Mot de passe incorrect.' }, 401);
+      const enc = new TextEncoder();
+      const digest = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s)));
+      const [provided, expected] = await Promise.all([digest(body.password), digest(this.env.ADMIN_PASSWORD)]);
+      let diff = provided.length ^ expected.length;
+      for (let i = 0; i < expected.length; i++) diff |= provided[i] ^ expected[i];
+      if (diff !== 0) {
+        if (!f) f = { count: 0, until: now + 60000 };
+        f.count++; this.adminFails.set(ip, f);
+        return json({ ok: false, error: 'Mot de passe incorrect.' }, 401);
+      }
+      this.adminFails.delete(ip);
+      const payload = btoa(JSON.stringify({ exp: now + 8 * 60 * 60 * 1000 })).replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
+      const key = await crypto.subtle.importKey('raw', expected, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+      const signatureBytes = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(payload)));
+      const signature = btoa(String.fromCharCode(...signatureBytes)).replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
+      return json({ ok: true }, 200, { 'Set-Cookie': 'lienvo_admin=' + payload + '.' + signature + '; Path=/; Max-Age=28800; HttpOnly; Secure; SameSite=Strict' });
+    }
+    if (url.pathname === '/admin-api/session' && request.method === 'GET') {
+      const token = (request.headers.get('Cookie') || '').split(';').map(v => v.trim()).find(v => v.startsWith('lienvo_admin='))?.slice(13);
+      if (!token || !this.env.ADMIN_PASSWORD) return json({ authenticated: false });
+      try {
+        const [payload, signature, extra] = token.split('.');
+        if (!payload || !signature || extra) return json({ authenticated: false });
+        const enc = new TextEncoder();
+        const keyBytes = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(this.env.ADMIN_PASSWORD)));
+        const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+        const expected = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(payload)));
+        const actual = Uint8Array.from(atob(signature.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - signature.length % 4) % 4)), ch => ch.charCodeAt(0));
+        let diff = expected.length ^ actual.length;
+        for (let i = 0; i < expected.length; i++) diff |= expected[i] ^ (actual[i] || 0);
+        const data = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - payload.length % 4) % 4)));
+        return json({ authenticated: diff === 0 && Number.isFinite(data.exp) && data.exp > Date.now() });
+      } catch { return json({ authenticated: false }); }
+    }
+    if (url.pathname === '/admin-api/logout' && request.method === 'POST') return json({ ok: true }, 200, { 'Set-Cookie': 'lienvo_admin=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict' });
+    return json({ error: 'Not found' }, 404);
   }
 
   send(c, m) { try { c.ws.send(JSON.stringify(m)); } catch {} }
