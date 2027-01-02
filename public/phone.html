@@ -123,10 +123,10 @@ async function onSignal(d) {
 function reset(msg) {
   pendingIce.length = 0;
   if (ws) { try { ws.close(); } catch {} }
-  if (pc) pc.close(); if (track) track.stop();
+  if (pc) pc.close(); if (stream) stream.getTracks().forEach(t => t.stop()); if (track) track.stop();
   pc = ctl = files = stream = track = sender = null;
   $('#s2').hidden = true; $('#s1').hidden = false; $('#go').disabled = false; $('#pv').srcObject = null;
-  $('#ph').hidden = false; $('#cam').textContent = 'Activer la caméra'; $('#flip').hidden = true;
+  $('#ph').hidden = false; $('#cam').textContent = 'Activer la caméra'; $('#cam').hidden = false; $('#stopcam').hidden = true; $('#flip').hidden = true;
   $('#err').textContent = msg || ''; setState('Non connecté');
 }
 
@@ -150,8 +150,24 @@ async function startCam() {
     params.degradationPreference = 'maintain-resolution';
     await sender.setParameters(params);
   } catch (error) { console.warn('Réglage qualité vidéo non pris en charge', error); }
-  $('#cam').hidden = true; $('#flip').hidden = false; $('#status').textContent = 'La caméra est en direct sur l’écran.';
+  $('#cam').hidden = true; $('#stopcam').hidden = false; $('#flip').hidden = false; $('#status').textContent = 'La caméra est en direct sur l’écran.';
   keepAwake(); sendCaps();
+}
+async function stopCam() {
+  if (sender && pc) {
+    try { pc.removeTrack(sender); } catch {}
+  }
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (track) track.stop();
+  stream = track = sender = null;
+  if (wake) { try { await wake.release(); } catch {} wake = null; }
+  $('#pv').srcObject = null;
+  $('#ph').hidden = false;
+  $('#cam').hidden = false;
+  $('#cam').textContent = 'Réactiver la caméra';
+  $('#stopcam').hidden = true;
+  $('#flip').hidden = true;
+  $('#status').textContent = 'Caméra arrêtée. La connexion à l’ordinateur reste active.';
 }
 async function flip() {
   if (track) track.stop();
