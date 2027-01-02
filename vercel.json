@@ -32,6 +32,10 @@
   ],
   "rewrites": [
     {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
       "source": "/admin-api/:path*",
       "destination": "https://lienvo.jed-aloui-developer.workers.dev/admin-api/:path*"
     },
