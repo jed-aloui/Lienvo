@@ -65,7 +65,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:1.5rem}
 <h1>Professeurs</h1>
 <p>Génère jusqu’à 30 mots de passe personnels. Chaque code ne sera affiché qu’une seule fois, au moment de sa création.</p>
 <div class="summary"><strong id="activeCount">0</strong><span>accès actifs sur 30</span></div>
-<div class="actions"><button id="generate">Générer les accès</button><button id="logout" class="secondary">Se déconnecter</button></div>
+<div class="actions"><button id="generate">Générer les accès</button><button id="resetAccess" class="danger" type="button">Réinitialiser les 30 accès</button><button id="logout" class="secondary">Se déconnecter</button></div>
 <p class="error" id="dashError" role="status"></p>
 </section>
 <section class="panel hidden" id="createdPanel">
@@ -141,6 +141,17 @@ $('#loginForm').addEventListener('submit',async event=>{
  try{await api('/admin-api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('#password').value})});$('#password').value='';await openDashboard();}
  catch(error){$('#error').textContent=error.message;}
  finally{button.disabled=false;button.textContent='Se connecter';}
+});
+$('#resetAccess').addEventListener('click',async()=>{
+ if(!confirm('ATTENTION : cette action va invalider immédiatement tous les mots de passe professeurs, supprimer leur historique et fermer leurs sessions. Continuer ?'))return;
+ const button=$('#resetAccess');button.disabled=true;button.textContent='Réinitialisation…';$('#dashError').textContent='';
+ try{
+  await api('/admin-api/credentials/reset',{method:'POST'});
+  renderCodes([]);
+  await loadCredentials();
+  $('#dashError').textContent='Les anciens accès et leur historique ont été supprimés. Tu peux maintenant générer 30 nouveaux codes et télécharger le TXT.';
+ }catch(error){$('#dashError').textContent=error.message;}
+ finally{button.disabled=false;button.textContent='Réinitialiser les 30 accès';}
 });
 $('#generate').addEventListener('click',async()=>{
  const button=$('#generate');button.disabled=true;button.textContent='Génération…';$('#dashError').textContent='';$('#copyStatus').textContent='';
