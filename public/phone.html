@@ -146,7 +146,8 @@ async function getTrack() {
 async function startCam() {
   try { await getTrack(); }
   catch { $('#status').textContent = 'Caméra bloquée. Autorisez-la dans les réglages du navigateur, puis réessayez.'; return; }
-  if (sender) await sender.replaceTrack(track);\n  else sender = pc.addTrack(track, stream);
+  if (sender) await sender.replaceTrack(track);
+  else sender = pc.addTrack(track, stream);
   // Privilégier la définition plutôt que de réduire l’image pour économiser le débit.
   try {
     const params = sender.getParameters();
@@ -161,11 +162,11 @@ async function startCam() {
 }
 async function stopCam() {
   if (sender && pc) {
-    try { pc.removeTrack(sender); } catch {}
+    try { await sender.replaceTrack(null); } catch {}
   }
   if (stream) stream.getTracks().forEach(t => t.stop());
   if (track) track.stop();
-  stream = track = sender = null;
+  stream = track = null;
   if (wake) { try { await wake.release(); } catch {} wake = null; }
   $('#pv').srcObject = null;
   $('#ph').hidden = false;
