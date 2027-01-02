@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#101827">
+<title>Administration – Lienvo</title>
+<link rel="stylesheet" href="/hublot.css">
+<style>
+:root{color-scheme:light dark}
+body{min-height:100vh;background:var(--page,#edf1f5)}
+main{max-width:42rem;margin:0 auto;padding:2rem 1.2rem}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:3rem}
+.brand{font-weight:800;font-size:1.5rem}
+.tag{font-size:.8rem;color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--mist);border-radius:18px;padding:clamp(1.25rem,4vw,2rem);box-shadow:0 12px 40px #0000000d}
+h1{font-size:clamp(1.8rem,5vw,2.5rem);margin:.3rem 0 .7rem}
+p{color:var(--muted);line-height:1.55}
+label{display:block;font-weight:650;margin:1.4rem 0 .5rem}
+input{width:100%;padding:.9rem 1rem;border:1px solid var(--mist);border-radius:10px;background:var(--chalk);color:var(--ink);font:inherit}
+button{margin-top:1rem;width:100%;padding:.9rem 1rem;border:0;border-radius:10px;background:var(--ink);color:var(--surface);font:inherit;font-weight:700;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+.error{min-height:1.5em;color:var(--bad);font-weight:600}
+.hidden{display:none!important}
+.stat{padding:1rem;border-radius:12px;background:var(--chalk);margin-top:1rem}
+footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:1.5rem}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">Lienvo <span class="tag">/ ADMIN</span></span><a href="/">Retour au site</a></header>
+<section class="panel" id="login">
+<div class="tag">ESPACE PRIVÉ</div>
+<h1>Administration</h1>
+<p>Entre le mot de passe administrateur pour ouvrir la session sécurisée.</p>
+<form id="loginForm">
+<label for="password">Mot de passe</label>
+<input id="password" type="password" autocomplete="current-password" required maxlength="4096">
+<button id="submit" type="submit">Se connecter</button>
+<p class="error" id="error" role="alert"></p>
+</form>
+</section>
+<section class="panel hidden" id="dashboard">
+<div class="tag">SESSION ADMINISTRATEUR</div>
+<h1>Bienvenue sur Lienvo.</h1>
+<p>La session est authentifiée. Cet espace est réservé à l'administration.</p>
+<div class="stat"><strong>Protection active</strong><p>Connexion par mot de passe, cookie HttpOnly sécurisé et expiration automatique après 8 heures.</p></div>
+<p class="error" id="dashError" role="status"></p>
+<button id="logout" type="button">Se déconnecter</button>
+</section>
+<footer>Accès privé · Lienvo</footer>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+async function checkSession(){
+ try{
+  const r=await fetch('/admin-api/session',{credentials:'same-origin',cache:'no-store'});
+  const d=await r.json();
+  if(d.authenticated){$('#login').classList.add('hidden');$('#dashboard').classList.remove('hidden');}
+ }catch{}
+}
+$('#loginForm').addEventListener('submit',async e=>{
+ e.preventDefault();const button=$('#submit');button.disabled=true;button.textContent='Vérification…';$('#error').textContent='';
+ try{
+  const r=await fetch('/admin-api/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:$('#password').value})});
+  const d=await r.json();
+  if(!r.ok||!d.ok)throw new Error(d.error||'Connexion refusée.');
+  $('#password').value='';await checkSession();
+ }catch(err){$('#error').textContent=err.message||'Erreur de connexion.';}
+ finally{button.disabled=false;button.textContent='Se connecter';}
+});
+$('#logout').addEventListener('click',async()=>{
+ await fetch('/admin-api/logout',{method:'POST',credentials:'same-origin'});
+ $('#dashboard').classList.add('hidden');$('#login').classList.remove('hidden');$('#password').value='';
+});
+checkSession();
+</script>
+</body>
+</html>
