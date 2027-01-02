@@ -205,15 +205,29 @@ function receiveFileData(event) {
   }
 }
 async function start() {
+  let token;
+  try {
+    token = await window.LienvoAuth.getWsToken();
+  } catch (error) {
+    setState('Connexion requise');
+    console.error(error);
+    return;
+  }
   try {
     ws = new WebSocket('wss://lienvo.jed-aloui-developer.workers.dev/ws');
     ws.onopen = () => {
-      setState('Connecté au serveur', true);
-      ws.send(JSON.stringify({ type: 'host' }));
+      setState('Vérification de l’accès…');
+      ws.send(JSON.stringify({ type: 'auth', token }));
     };
     ws.onmessage = event => {
       const msg = JSON.parse(event.data);
-      if (msg.type === 'code') showCode(msg.code);
+      if (msg.type === 'authenticated') {
+        setState('Connecté au serveur', true);
+        ws.send(JSON.stringify({ type: 'host' }));
+      } else if (msg.type === 'error' && msg.reason === 'auth') {
+        setState('Session expirée. Reconnexion…');
+        try { ws.close(); } catch {}
+      } else if (msg.type === 'code') showCode(msg.code);
       else if (msg.type === 'paired') {
         ice = msg.iceServers || [];
         setState('Téléphone appairé', true);
@@ -240,9 +254,9 @@ async function start() {
       setTimeout(start, 2000);
     };
     ws.onerror = () => setState('Erreur de connexion au serveur');
-  } catch (e) {
+  } catch (error) {
     setState('Erreur de connexion au serveur');
-    console.error(e);
+    console.error(error);
   }
 }
 $('#flip').onclick = () => ctl?.send(JSON.stringify({ cmd: 'flip' }));
