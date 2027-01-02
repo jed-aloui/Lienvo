@@ -73,7 +73,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:1.5rem}
 <h2>Nouveaux mots de passe</h2>
 <p>Copie-les maintenant et transmets chaque code à la personne prévue. Ils ne seront plus consultables après avoir quitté ou actualisé cette page.</p>
 <div id="newCodes" class="codes"></div>
-<button id="copyCodes" class="secondary">Copier les nouveaux codes</button>
+<div class="actions"><button id="copyCodes" class="secondary">Copier les nouveaux codes</button><button id="downloadCodes" class="secondary" type="button">Télécharger en .txt</button></div>
 <p id="copyStatus" class="error" role="status"></p>
 </section>
 <section class="panel">
@@ -151,6 +151,15 @@ $('#generate').addEventListener('click',async()=>{
   $('#dashError').textContent=data.generated?.length?'Les nouveaux codes sont affichés ci-dessous. Copie-les avant de quitter cette page.':data.note||'Aucun nouveau code à générer.';
  }catch(error){$('#dashError').textContent=error.message;}
  finally{button.disabled=false;button.textContent='Générer les accès';}
+});
+$('#downloadCodes').addEventListener('click',()=>{
+ if(!newCodes.length){$('#copyStatus').textContent='Aucun nouveau code à télécharger.';return;}
+ const content='LIENVO — MOTS DE PASSE PROFESSEURS\nGénérés le '+new Date().toLocaleString('fr-FR')+'\n\n'+newCodes.map(x=>x.label+' : '+x.password).join('\n')+'\n';
+ const blob=new Blob([content],{type:'text/plain;charset=utf-8'});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement('a');link.href=url;link.download='lienvo-mots-de-passe-professeurs.txt';
+ document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+ $('#copyStatus').textContent='Fichier TXT téléchargé. Conserve-le dans un endroit sûr.';
 });
 $('#copyCodes').addEventListener('click',async()=>{
  try{
