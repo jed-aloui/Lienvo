@@ -365,10 +365,6 @@ export class Hub extends DurableObject {
     return apiJson({ error: 'Route introuvable.' }, 404);
   }
 
-  async send(c, message) {
-    try { c.ws.send(JSON.stringify(message)); } catch {}
-  }
-
   async onMessage(c, raw) {
     if (typeof raw !== 'string' || raw.length > 65536) return;
     let message;
