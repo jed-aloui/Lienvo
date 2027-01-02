@@ -141,6 +141,15 @@ async function startCam() {
   try { await getTrack(); }
   catch { $('#status').textContent = 'Caméra bloquée. Autorisez-la dans les réglages du navigateur, puis réessayez.'; return; }
   sender = pc.addTrack(track, stream);
+  // Privilégier la définition plutôt que de réduire l’image pour économiser le débit.
+  try {
+    const params = sender.getParameters();
+    params.encodings = params.encodings?.length ? params.encodings : [{}];
+    params.encodings[0].maxBitrate = 8000000;
+    params.encodings[0].maxFramerate = 30;
+    params.degradationPreference = 'maintain-resolution';
+    await sender.setParameters(params);
+  } catch (error) { console.warn('Réglage qualité vidéo non pris en charge', error); }
   $('#cam').hidden = true; $('#flip').hidden = false; $('#status').textContent = 'La caméra est en direct sur l’écran.';
   keepAwake(); sendCaps();
 }
