@@ -24,12 +24,13 @@
         '#lienvo-auth-password{box-sizing:border-box;width:100%;padding:.85rem 1rem;border:1px solid #cbd4df;border-radius:10px;font:700 1.15rem/1.3 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}',
         '#lienvo-auth-submit{width:100%;margin-top:1rem;padding:.9rem 1rem;border:0;border-radius:10px;background:#172b4d;color:#fff;font:700 1rem system-ui,sans-serif;cursor:pointer}',
         '#lienvo-auth-submit:disabled{opacity:.55;cursor:wait}',
+        '#lienvo-auth-admin{display:block;margin-top:.85rem;padding:.75rem 1rem;border:1px solid #cbd4df;border-radius:10px;color:#172b4d;text-align:center;text-decoration:none;font-weight:700}',
         '#lienvo-auth-error{min-height:1.4em;color:#b42318!important;font-weight:650;font-size:.92rem}'
       ].join('');
       document.head.append(style);
       overlay = document.createElement('div');
       overlay.id = 'lienvo-auth-gate';
-      overlay.innerHTML = '<section id="lienvo-auth-card" role="dialog" aria-modal="true" aria-labelledby="lienvo-auth-title"><div style="font-size:.76rem;font-weight:800;letter-spacing:.12em;color:#52637b">LIENVO · ACCÈS PROFESSEUR</div><h2 id="lienvo-auth-title">Connexion requise</h2><p>Saisis le mot de passe personnel qui t’a été remis par l’administrateur.</p><form id="lienvo-auth-form"><label for="lienvo-auth-password">Mot de passe professeur</label><input id="lienvo-auth-password" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false" maxlength="20" required><button id="lienvo-auth-submit" type="submit">Se connecter</button><p id="lienvo-auth-error" role="alert"></p></form></section>';
+      overlay.innerHTML = '<section id="lienvo-auth-card" role="dialog" aria-modal="true" aria-labelledby="lienvo-auth-title"><div style="font-size:.76rem;font-weight:800;letter-spacing:.12em;color:#52637b">LIENVO · ACCÈS PROFESSEUR</div><h2 id="lienvo-auth-title">Connexion requise</h2><p>Saisis le mot de passe personnel qui t’a été remis par l’administrateur.</p><form id="lienvo-auth-form"><label for="lienvo-auth-password">Mot de passe professeur</label><input id="lienvo-auth-password" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false" maxlength="20" required><button id="lienvo-auth-submit" type="submit">Se connecter</button><a id="lienvo-auth-admin" href="/admin">Administration · Connexion admin</a><p id="lienvo-auth-error" role="alert"></p></form></section>';
       document.body.append(overlay);
       const input = document.getElementById('lienvo-auth-password');
       const form = document.getElementById('lienvo-auth-form');
