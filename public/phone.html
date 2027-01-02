@@ -222,6 +222,7 @@ $('#file').onchange = async e => {
 };
 
 $('#cam').onclick = startCam;
+$('#stopcam').onclick = stopCam;
 $('#flip').onclick = flip;
 $('#go').onclick = () => { const c = $('#c').value.replace(/\D/g, ''); c.length === 6 ? join(c) : ($('#err').textContent = 'Le code compte 6 chiffres.'); };
 $('#c').oninput = e => {
