@@ -29,5 +29,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/admin-api/:path*",
+      "destination": "https://lienvo.jed-aloui-developer.workers.dev/admin-api/:path*"
+    }
   ]
 }
