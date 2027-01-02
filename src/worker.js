@@ -273,6 +273,20 @@ export class Hub extends DurableObject {
     const admin = await this.getSession(request, 'admin');
     if (!admin) return apiJson({ error: 'Authentification administrateur requise.' }, 401);
 
+    if (url.pathname === '/admin-api/credentials/reset' && request.method === 'POST') {
+      // Reset complet : invalide tous les accès professeurs, sessions et jetons WebSocket.
+      this.sql("DELETE FROM sessions WHERE role = 'teacher'");
+      this.sql('DELETE FROM ws_tokens');
+      this.sql('DELETE FROM credentials');
+      for (const connection of this.connections) {
+        if (connection.role === 'teacher' || connection.credentialId) {
+          try { connection.ws.close(1008, 'Accès professeur réinitialisés'); } catch {}
+          this.leave(connection);
+        }
+      }
+      return apiJson({ ok: true, reset: true });
+    }
+
     if (url.pathname === '/admin-api/credentials' && request.method === 'GET') {
       const rows = this.sql('SELECT id, label, created_at, last_used, revoked_at FROM credentials ORDER BY created_at DESC').toArray();
       const active = rows.filter(row => row.revoked_at === null).length;
