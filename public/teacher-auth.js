@@ -16,10 +16,10 @@
     if (!overlay) {
       const style = document.createElement('style');
       style.textContent = [
-        '#lienvo-auth-gate{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:1rem;background:rgba(9,16,29,.88);backdrop-filter:blur(8px);font-family:inherit}',
-        '#lienvo-auth-card{width:min(100%,26rem);padding:1.6rem;border-radius:18px;background:#f7f9fc;color:#101827;box-shadow:0 24px 80px #0006}',
-        '#lienvo-auth-card h2{margin:.25rem 0 .6rem;font-size:1.65rem}',
-        '#lienvo-auth-card p{color:#536174;line-height:1.5}',
+        '#lienvo-auth-gate{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;min-height:100dvh;padding:1.25rem;box-sizing:border-box;background:radial-gradient(ellipse at 50% 0%,#1d3558 0%,#101d33 42%,#08111f 100%);font-family:inherit;color:#f8fafc}',
+        '#lienvo-auth-card{box-sizing:border-box;width:min(100%,27rem);padding:clamp(1.4rem,5vw,2rem);border:1px solid #ffffff20;border-radius:22px;background:#f8fafc;color:#101827;box-shadow:0 28px 90px #0008}',
+        '#lienvo-auth-card h2{margin:.35rem 0 .65rem;font-size:1.7rem;letter-spacing:-.035em}',
+        '#lienvo-auth-card p{color:#536174;line-height:1.55}',
         '#lienvo-auth-card label{display:block;margin:1.2rem 0 .45rem;font-weight:700}',
         '#lienvo-auth-password{box-sizing:border-box;width:100%;padding:.85rem 1rem;border:1px solid #cbd4df;border-radius:10px;font:700 1.15rem/1.3 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}',
         '#lienvo-auth-submit{width:100%;margin-top:1rem;padding:.9rem 1rem;border:0;border-radius:10px;background:#172b4d;color:#fff;font:700 1rem system-ui,sans-serif;cursor:pointer}',
