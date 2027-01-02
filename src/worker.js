@@ -290,7 +290,7 @@ export class Hub extends DurableObject {
     if (url.pathname === '/admin-api/credentials' && request.method === 'GET') {
       const rows = this.sql('SELECT id, label, created_at, last_used, revoked_at FROM credentials ORDER BY created_at DESC').toArray();
       const active = rows.filter(row => row.revoked_at === null).length;
-      return apiJson({ active, limit: 30, credentials: rows });
+      return apiJson({ active, limit: 50, credentials: rows });
     }
 
     if (url.pathname === '/admin-api/credentials/generate' && request.method === 'POST') {
@@ -299,7 +299,7 @@ export class Hub extends DurableObject {
       try {
         const active = this.sql('SELECT COUNT(*) AS n FROM credentials WHERE revoked_at IS NULL').one().n;
         const total = this.sql('SELECT COUNT(*) AS n FROM credentials').one().n;
-        const missing = Math.max(0, 30 - active);
+        const missing = Math.max(0, 50 - active);
         const generated = [];
         for (let i = 0; i < missing; i++) {
           const password = makeTeacherPassword();
@@ -314,7 +314,7 @@ export class Hub extends DurableObject {
           this.sql('INSERT INTO credentials (id, label, salt, password_hash, lookup_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)', id, label, salt, passwordHash, lookupHash, createdAt);
           generated.push({ id, label, password: formatTeacherPassword(password), created_at: createdAt });
         }
-        return apiJson({ generated, active: active + generated.length, limit: 30, note: generated.length ? 'Les mots de passe ne seront plus affichés après cette réponse.' : '30 accès actifs existent déjà.' });
+        return apiJson({ generated, active: active + generated.length, limit: 50, note: generated.length ? 'Les mots de passe ne seront plus affichés après cette réponse.' : '50 accès actifs existent déjà.' });
       } finally {
         this.generating = false;
       }
