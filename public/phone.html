@@ -48,6 +48,7 @@ footer a{display:inline-block;margin-right:.65rem}
     <p id="status"></p>
     <div class="actions">
       <button id="cam" class="btn primary">Activer la caméra</button>
+      <button id="stopcam" class="btn" hidden>Arrêter la caméra</button>
       <button id="flip" class="btn" hidden>Changer de caméra</button>
       <button id="send" class="btn">Envoyer un fichier</button>
       <p class="hint">Taille maximale : 50 Mo par fichier.</p>
@@ -59,6 +60,7 @@ footer a{display:inline-block;margin-right:.65rem}
 </main>
 
 <script src="/theme.js" defer></script>
+<script src="/teacher-auth.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const forceRelay = new URLSearchParams(location.search).get('turntest') === '1';
@@ -77,16 +79,20 @@ const ERR = {
 
 async function join(code) {
   $('#err').textContent = ''; $('#go').disabled = true;
+  let token;
+  try { token = await window.LienvoAuth.getWsToken(); }
+  catch { $('#err').textContent = 'Connexion au service indisponible. Réessaie.'; $('#go').disabled = false; return; }
   ws = new WebSocket('wss://lienvo.jed-aloui-developer.workers.dev/ws');
-  ws.onopen = () => ws.send(JSON.stringify({ type: 'join', code }));
-  ws.onerror = () => { $('#err').textContent = ERR.net; $('#go').disabled = false; };
   const sock = ws;
+  ws.onopen = () => sock.send(JSON.stringify({ type: 'auth', token }));
+  ws.onerror = () => { $('#err').textContent = ERR.net; $('#go').disabled = false; };
   const beat = setInterval(() => { if (sock.readyState === WebSocket.OPEN) sock.send('{"type":"ping"}'); }, 25000);
-  ws.onclose = () => { clearInterval(beat); if (ws === sock && pc) reset(ERR.net); };
+  ws.onclose = () => { clearInterval(beat); if (ws === sock && pc) reset(ERR.net); else $('#go').disabled = false; };
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
-    if (m.type === 'error') { $('#err').textContent = ERR[m.reason] || 'La connexion a été refusée. Vérifiez le code puis réessayez.'; $('#go').disabled = false; }
-    else if (m.type === 'paired') { ice = m.iceServers || []; startPeer(); }
+    if (m.type === 'authenticated') { sock.send(JSON.stringify({ type: 'join', code })); }
+    else if (m.type === 'error') { $('#err').textContent = m.reason === 'auth' ? 'Session expirée. Reconnecte-toi avec ton mot de passe professeur.' : (ERR[m.reason] || 'La connexion a été refusée. Vérifie le code puis réessaie.'); $('#go').disabled = false; }
+    else if (m.type === 'paired') { ice = m.iceServers || []; $('#go').disabled = false; startPeer(); }
     else if (m.type === 'peer-left') reset(ERR.gone);
     else if (m.type === 'signal') chain = chain.then(() => onSignal(m.data)).catch(console.error);
   };
@@ -140,7 +146,7 @@ async function getTrack() {
 async function startCam() {
   try { await getTrack(); }
   catch { $('#status').textContent = 'Caméra bloquée. Autorisez-la dans les réglages du navigateur, puis réessayez.'; return; }
-  sender = pc.addTrack(track, stream);
+  if (sender) await sender.replaceTrack(track);\n  else sender = pc.addTrack(track, stream);
   // Privilégier la définition plutôt que de réduire l’image pour économiser le débit.
   try {
     const params = sender.getParameters();
