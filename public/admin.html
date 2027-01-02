@@ -63,9 +63,9 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:1.5rem}
 <section class="panel">
 <div class="tag">GESTION DES ACCÈS</div>
 <h1>Professeurs</h1>
-<p>Génère jusqu’à 30 mots de passe personnels. Chaque code ne sera affiché qu’une seule fois, au moment de sa création.</p>
-<div class="summary"><strong id="activeCount">0</strong><span>accès actifs sur 30</span></div>
-<div class="actions"><button id="generate">Générer les accès</button><button id="resetAccess" class="danger" type="button">Réinitialiser les 30 accès</button><button id="logout" class="secondary">Se déconnecter</button></div>
+<p>Génère jusqu’à 50 mots de passe personnels. Chaque code ne sera affiché qu’une seule fois, au moment de sa création.</p>
+<div class="summary"><strong id="activeCount">0</strong><span>accès actifs sur 50</span></div>
+<div class="actions"><button id="generate">Générer les accès</button><button id="resetAccess" class="danger" type="button">Réinitialiser les 50 accès</button><button id="logout" class="secondary">Se déconnecter</button></div>
 <p class="error" id="dashError" role="status"></p>
 </section>
 <section class="panel hidden" id="createdPanel">
@@ -149,9 +149,9 @@ $('#resetAccess').addEventListener('click',async()=>{
   await api('/admin-api/credentials/reset',{method:'POST'});
   renderCodes([]);
   await loadCredentials();
-  $('#dashError').textContent='Les anciens accès et leur historique ont été supprimés. Tu peux maintenant générer 30 nouveaux codes et télécharger le TXT.';
+  $('#dashError').textContent='Les anciens accès et leur historique ont été supprimés. Tu peux maintenant générer 50 nouveaux codes et télécharger le TXT.';
  }catch(error){$('#dashError').textContent=error.message;}
- finally{button.disabled=false;button.textContent='Réinitialiser les 30 accès';}
+ finally{button.disabled=false;button.textContent='Réinitialiser les 50 accès';}
 });
 $('#generate').addEventListener('click',async()=>{
  const button=$('#generate');button.disabled=true;button.textContent='Génération…';$('#dashError').textContent='';$('#copyStatus').textContent='';
