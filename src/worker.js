@@ -27,7 +27,7 @@ export default {
       target.search = url.search;
       return Response.redirect(target.href, 302);
     }
-    if (url.pathname.startsWith('/admin/')) return env.HUB.get(env.HUB.idFromName('global')).fetch(request);\n    if (url.pathname !== '/ws') return secure(new Response('Not found', { status: 404 }));
+    if (url.pathname !== '/ws') return secure(new Response('Not found', { status: 404 }));
     if (request.headers.get('Upgrade') !== 'websocket') return secure(new Response('WebSocket attendu', { status: 426 }));
     const origin = request.headers.get('Origin');
     let requestOrigin = '';
@@ -86,7 +86,7 @@ async function iceConfig(env) {
 
 export class Hub extends DurableObject {
   rooms = new Map(); // code -> { pc, timer }
-  fails = new Map(); // ip -> { n, until }\n  adminFails = new Map(); // ip -> { n, until }
+  fails = new Map(); // ip -> { n, until }
 
   async fetch(request) {
     const [client, server] = Object.values(new WebSocketPair());
@@ -99,57 +99,6 @@ export class Hub extends DurableObject {
   }
 
   send(c, m) { try { c.ws.send(JSON.stringify(m)); } catch {} }
-
-  async adminLogin(request) {
-    const origin = request.headers.get('Origin');
-    if (!origin || !ALLOWED_ORIGINS.has(origin)) return new Response('Forbidden', { status: 403 });
-    const ip = request.headers.get('cf-connecting-ip') || '?';
-    const now = Date.now();
-    const entry = this.adminFails.get(ip);
-    if (entry && now < entry.until && entry.n >= 5) return new Response(JSON.stringify({ ok: false, error: 'Trop de tentatives. Réessaie dans une minute.' }), { status: 429, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-    let body;
-    try { body = await request.json(); } catch { return new Response('Bad request', { status: 400 }); }
-    if (typeof body.password !== 'string' || body.password.length > 4096 || !this.env.ADMIN_PASSWORD) return new Response(JSON.stringify({ ok: false }), { status: 401, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-    const enc = new TextEncoder();
-    const digest = async value => new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(value)));
-    const [a, b] = await Promise.all([digest(body.password), digest(this.env.ADMIN_PASSWORD)]);
-    let diff = a.length ^ b.length;
-    for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
-    if (diff !== 0) {
-      const current = entry && now < entry.until ? entry : { n: 0, until: now + 60000 };
-      current.n++; this.adminFails.set(ip, current);
-      return new Response(JSON.stringify({ ok: false, error: 'Mot de passe incorrect.' }), { status: 401, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-    }
-    this.adminFails.delete(ip);
-    const exp = now + 12 * 60 * 60 * 1000;
-    const payload = btoa(JSON.stringify({ exp })).replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
-    const keyBytes = await digest(this.env.ADMIN_PASSWORD);
-    const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(payload)));
-    const signature = btoa(String.fromCharCode(...sig)).replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
-    return new Response(JSON.stringify({ ok: true }), { headers: { 'Content-Type': 'application/json', 'Set-Cookie': 'lienvo_admin=' + payload + '.' + signature + '; Path=/; Max-Age=43200; HttpOnly; Secure; SameSite=Strict', 'Cache-Control': 'no-store' } });
-  }
-
-  async adminSession(request) {
-    const token = (request.headers.get('Cookie') || '').split(';').map(v => v.trim()).find(v => v.startsWith('lienvo_admin='))?.slice(13);
-    if (!token || !this.env.ADMIN_PASSWORD) return new Response(JSON.stringify({ authenticated: false }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-    const [payload, signature, extra] = token.split('.');
-    if (!payload || !signature || extra) return new Response(JSON.stringify({ authenticated: false }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-    try {
-      const enc = new TextEncoder();
-      const keyBytes = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(this.env.ADMIN_PASSWORD)));
-      const key = await crypto.subtle.importKey('raw', keyBytes, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-      const expected = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode(payload)));
-      const actual = Uint8Array.from(atob(signature.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - signature.length % 4) % 4)), ch => ch.charCodeAt(0));
-      let diff = expected.length ^ actual.length;
-      for (let i = 0; i < expected.length; i++) diff |= expected[i] ^ (actual[i] || 0);
-      const data = JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - payload.length % 4) % 4)));
-      const authenticated = diff === 0 && Number.isFinite(data.exp) && data.exp > Date.now();
-      return new Response(JSON.stringify({ authenticated }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-    } catch {
-      return new Response(JSON.stringify({ authenticated: false }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
-    }
-  }
 
   locked(ip) {
     const f = this.fails.get(ip);
