@@ -32,16 +32,6 @@ function randomToken(size = 32) {
 async function sha256(value) {
   return b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))));
 }
-async function pbkdf2(password, salt) {
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({
-    name: 'PBKDF2',
-    salt: unb64url(salt),
-    iterations: 150000,
-    hash: 'SHA-256'
-  }, key, 256);
-  return b64url(new Uint8Array(bits));
-}
 function equalText(a, b) {
   const x = new TextEncoder().encode(String(a));
   const y = new TextEncoder().encode(String(b));
@@ -299,10 +289,11 @@ export class Hub extends DurableObject {
         const generated = [];
         for (let i = 0; i < missing; i++) {
           const password = makeTeacherPassword();
-          const salt = randomToken(16);
           const normalized = normalizeTeacherPassword(formatTeacherPassword(password));
+          // Codes uniformément aléatoires (60 bits) : HMAC-SHA-256 avec le secret serveur comme clé.
           const lookupHash = await lookupTeacherPassword(normalized, this.env.ADMIN_PASSWORD);
-          const passwordHash = await pbkdf2(normalized, salt);
+          const salt = 'hmac-sha256-v1';
+          const passwordHash = lookupHash;
           const id = crypto.randomUUID();
           const label = 'Professeur ' + String(total + i + 1).padStart(2, '0');
           const createdAt = Date.now();
@@ -343,7 +334,7 @@ export class Hub extends DurableObject {
       if (!/^[A-Z2-9]{12}$/.test(normalized) || !this.env.ADMIN_PASSWORD) return apiJson({ ok: false, error: 'Mot de passe invalide ou accès révoqué.' }, 401);
       const lookupHash = await lookupTeacherPassword(normalized, this.env.ADMIN_PASSWORD);
       const row = this.sql('SELECT id, salt, password_hash FROM credentials WHERE lookup_hash = ? AND revoked_at IS NULL', lookupHash).toArray()[0];
-      if (!row || !equalText(await pbkdf2(normalized, row.salt), row.password_hash)) {
+      if (!row || !equalText(lookupHash, row.password_hash)) {
         return apiJson({ ok: false, error: 'Mot de passe invalide ou accès révoqué.' }, 401);
       }
       await this.clearLoginAttempts(ip);
